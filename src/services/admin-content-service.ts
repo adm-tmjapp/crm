@@ -24,6 +24,7 @@ export type AdminDriverDetails = {
     isCompleted?: boolean;
     isUnderReview?: boolean;
     canDrive?: boolean;
+    blockingReasons?: string[];
     steps?: Record<string, { completed?: boolean; underReview?: boolean }>;
   } | null;
   documents: Array<{
