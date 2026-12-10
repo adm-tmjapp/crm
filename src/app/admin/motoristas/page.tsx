@@ -1,12 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { AdminPageShell } from "@/components/admin/admin-page-shell";
-import {
-  AdminEmptyState,
-  AdminErrorState,
-  AdminLoadingState
-} from "@/components/admin/admin-state";
+import Link from "next/link";
+import styles from "@/components/admin/admin-design.module.css";
 import { MaterialIcon } from "@/components/admin/material-icon";
 import {
   AdminApiError,
@@ -35,6 +31,7 @@ const statusLabels: Record<string, string> = {
   BLOCKED: "Bloqueado",
   COMPLETED: "Concluído",
   PENDING: "Pendente",
+  PENDING_EMAIL: "E-mail pendente",
   REJECTED: "Rejeitado",
   UNDER_REVIEW: "Em análise",
   INACTIVE: "Inativo"
@@ -49,14 +46,14 @@ function statusTone(status?: string | null) {
     case "ACTIVE":
     case "APPROVED":
     case "COMPLETED":
-      return "bg-emerald-500/10 text-emerald-200";
+      return styles.good;
     case "BLOCKED":
     case "REJECTED":
-      return "bg-red-500/10 text-red-200";
-    case "UNDER_REVIEW":
-      return "bg-amber-500/10 text-amber-200";
+      return styles.danger;
+    case "INACTIVE":
+      return styles.neutral;
     default:
-      return "bg-blue-500/10 text-blue-200";
+      return styles.pending;
   }
 }
 
@@ -88,6 +85,7 @@ export default function AdminDriversPage() {
   const [error, setError] = useState("");
   const [busyId, setBusyId] = useState("");
   const [selectedDriver, setSelectedDriver] = useState<AdminDriverDetails | null>(null);
+  const [listTotal, setListTotal] = useState<number | null>(null);
   const [detailsLoading, setDetailsLoading] = useState(false);
   const [detailsError, setDetailsError] = useState("");
 
@@ -97,6 +95,7 @@ export default function AdminDriversPage() {
     try {
       const payload = await listUsers({ role: "driver", page: 1, limit: 100 });
       setItems(payload.users || []);
+      setListTotal(payload.total ?? null);
     } catch (loadError) {
       setError(
         loadError instanceof Error ? loadError.message : "Falha ao carregar motoristas."
@@ -118,6 +117,7 @@ export default function AdminDriversPage() {
     setBusyId(userId);
     try {
       await blockUser(userId);
+      setSelectedDriver(null);
       await load();
     } catch (actionError) {
       setError(
@@ -132,10 +132,12 @@ export default function AdminDriversPage() {
     setBusyId(userId);
     try {
       await unblockUser(userId);
+      setSelectedDriver(null);
       await load();
     } catch (actionError) {
       if (actionError instanceof AdminApiError && actionError.status === 404) {
         removeUserFromList(userId);
+        setSelectedDriver(null);
         setError(
           `${actionError.message} O registro foi removido da lista local porque não existe mais na base atual.`
         );
@@ -153,6 +155,7 @@ export default function AdminDriversPage() {
     setBusyId(`reset-${userId}`);
     try {
       await resetDriverOnboarding(userId);
+      setSelectedDriver(null);
       await load();
     } catch (actionError) {
       setError(
@@ -204,227 +207,115 @@ export default function AdminDriversPage() {
     });
   }, [authStatusFilter, items, onboardingFilter, query]);
 
+  const operations = [
+    { label: "Na lista", value: items.length, icon: "groups" },
+    { label: "Ativos", value: items.filter((item) => item.authStatus === "ACTIVE").length, icon: "check" },
+    { label: "Em análise", value: items.filter((item) => item.onboardingStatus === "UNDER_REVIEW").length, icon: "fact_check" },
+    { label: "Cadastro pendente", value: items.filter((item) => !item.onboardingStatus || item.onboardingStatus === "PENDING").length, icon: "person_pin" }
+  ];
+
+  function closeDetails() {
+    setSelectedDriver(null);
+    setDetailsError("");
+    setError("");
+  }
+
   if (detailsLoading || detailsError || selectedDriver) {
     return (
-      <AdminPageShell
-        title="Detalhes do motorista"
-        description="Visão completa para acompanhar cadastro, onboarding, documentos, veículo e segurança."
-      >
-        {detailsLoading ? (
-          <div className="rounded-[28px] border border-white/10 bg-[#111111] p-8">
-            <AdminLoadingState label="Carregando detalhes do motorista..." />
-          </div>
-        ) : null}
-        {detailsError ? (
-          <AdminErrorState message={detailsError} />
-        ) : null}
-        {selectedDriver ? (
-          <DriverDetailsPanel
-            details={selectedDriver}
-            onClose={() => {
-              setSelectedDriver(null);
-              setDetailsError("");
-            }}
-          />
-        ) : null}
-      </AdminPageShell>
+      <div className={styles.page}>
+        <button type="button" className={styles.secondary} onClick={closeDetails} disabled={detailsLoading}>Voltar para Motoristas</button>
+        {detailsLoading && <p role="status" className={styles.notice}>Carregando detalhes do motorista…</p>}
+        {(detailsError || error) && <p role="alert" className={styles.error}>{detailsError || error}</p>}
+        {selectedDriver && <DriverDetailsPanel details={selectedDriver} busy={Boolean(busyId)}
+          onAccountChange={() => {
+            const blocked = selectedDriver.user.authStatus === "BLOCKED";
+            const name = selectedDriver.user.name || "este motorista";
+            if (!busyId && window.confirm(blocked ? `Desbloquear ${name}?` : `Bloquear a conta de ${name}?`)) {
+              void (blocked ? handleUnblock(selectedDriver.user.id) : handleBlock(selectedDriver.user.id));
+            }
+          }}
+          onReset={() => {
+            const name = selectedDriver.user.name || "este motorista";
+            if (!busyId && window.confirm(`Resetar o cadastro de ${name} e reabrir as etapas de onboarding?`)) {
+              void handleResetOnboarding(selectedDriver.user.id);
+            }
+          }}
+        />}
+      </div>
     );
   }
 
   return (
-    <AdminPageShell
-      title="Motoristas"
-      description="Base real de motoristas carregada de /admin/users com status de autenticacao e onboarding."
-    >
-      {error ? <AdminErrorState message={error} /> : null}
-      {loading ? <AdminLoadingState label="Carregando motoristas..." /> : null}
-      {!loading ? (
-        <section className="rounded-[24px] border border-white/10 bg-[#111111] p-5">
-          <div className="grid gap-4 xl:grid-cols-[1.2fr_0.6fr_0.6fr_auto]">
-            <label className="block">
-              <span className="mb-2 block text-[12px] font-medium uppercase tracking-[0.08em] text-[#9aa8c1]">
-                Buscar motorista
-              </span>
-              <input
-                type="text"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="Nome, email ou telefone"
-                className="w-full rounded-xl border border-white/10 bg-black px-3.5 py-3 text-[14px] text-white outline-none placeholder:text-[#5f6d83]"
-              />
-            </label>
-
-            <label className="block">
-              <span className="mb-2 block text-[12px] font-medium uppercase tracking-[0.08em] text-[#9aa8c1]">
-                Status
-              </span>
-              <select
-                value={authStatusFilter}
-                onChange={(event) => setAuthStatusFilter(event.target.value)}
-                className="w-full rounded-xl border border-white/10 bg-black px-3.5 py-3 text-[14px] text-white outline-none"
-              >
-                <option value="ALL">Todos</option>
-                <option value="ACTIVE">Ativos</option>
-                <option value="PENDING">Pendentes</option>
-                <option value="UNDER_REVIEW">Em análise</option>
-                <option value="BLOCKED">Bloqueados</option>
-                <option value="INACTIVE">Inativos</option>
-              </select>
-            </label>
-
-            <label className="block">
-              <span className="mb-2 block text-[12px] font-medium uppercase tracking-[0.08em] text-[#9aa8c1]">
-                Onboarding
-              </span>
-              <select
-                value={onboardingFilter}
-                onChange={(event) => setOnboardingFilter(event.target.value)}
-                className="w-full rounded-xl border border-white/10 bg-black px-3.5 py-3 text-[14px] text-white outline-none"
-              >
-                <option value="ALL">Todos</option>
-                <option value="COMPLETED">Completo</option>
-                <option value="UNDER_REVIEW">Em analise</option>
-                <option value="PENDING">Pendente</option>
-              </select>
-            </label>
-
-            <div className="flex items-end">
-              <button
-                type="button"
-                onClick={() => {
-                  setQuery("");
-                  setAuthStatusFilter("ALL");
-                  setOnboardingFilter("ALL");
-                }}
-                className="w-full rounded-xl border border-white/10 px-4 py-3 text-sm font-medium text-white transition hover:bg-white/5"
-              >
-                Limpar
-              </button>
-            </div>
-          </div>
-
-          <div className="mt-4 flex flex-wrap items-center gap-3 text-[13px] text-[#8ea0bd]">
-            <span>
-              Exibindo <span className="text-white">{filteredItems.length}</span> de{" "}
-              <span className="text-white">{items.length}</span> motoristas
-            </span>
-            {query ? (
-              <span className="rounded-lg bg-[#3c1228] px-2.5 py-1 text-[#d95b9a]">
-                Busca: {query}
-              </span>
-            ) : null}
-          </div>
-        </section>
-      ) : null}
-      {!loading && !items.length ? (
-        <AdminEmptyState label="Nenhum motorista encontrado." />
-      ) : null}
-      {!loading && items.length && !filteredItems.length ? (
-        <AdminEmptyState label="Nenhum motorista encontrado com os filtros atuais." />
-      ) : null}
-      {!loading && filteredItems.length ? (
-        <div className="overflow-hidden rounded-[24px] border border-white/10 bg-[#111111]">
-          <div className="overflow-x-auto">
-            <table className="min-w-[1180px] w-full text-left">
-              <caption className="sr-only">Tabela operacional de motoristas</caption>
-              <thead className="border-b border-white/10 bg-[#151515] text-[11px] uppercase tracking-[0.08em] text-[#708099]">
-                <tr>
-                  <th scope="col" className="px-5 py-4 font-medium">Motorista</th>
-                  <th scope="col" className="px-5 py-4 font-medium">Status da conta</th>
-                  <th scope="col" className="px-5 py-4 font-medium">Onboarding</th>
-                  <th scope="col" className="px-5 py-4 font-medium">Cadastro</th>
-                  <th scope="col" className="px-5 py-4 text-right font-medium">Ações</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/5">
-                {filteredItems.map((item) => {
-                  const authStatus = item.authStatus || "PENDING";
-                  const onboardingStatus = item.onboardingStatus || "PENDING";
-                  const isBusy = busyId === item.id || busyId === `reset-${item.id}`;
-
-                  return (
-                    <tr key={item.id} className="align-middle transition hover:bg-white/[0.03]">
-                      <td className="px-5 py-4">
-                        <div className="flex min-w-[260px] items-center gap-3">
-                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#1f2d4b] text-[#9bb0d1]">
-                            <MaterialIcon name="person" className="h-5 w-5" />
-                          </div>
-                          <div className="min-w-0">
-                            <p className="truncate font-semibold text-white">{item.name || "Motorista sem nome"}</p>
-                            <p className="truncate text-xs text-[#8ea0bd]">{item.email || item.phone || "Sem contato"}</p>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-5 py-4">
-                        <span className={`inline-flex rounded-xl px-3 py-1.5 text-xs font-semibold ${statusTone(authStatus)}`}>
-                          {labelForStatus(authStatus)}
-                        </span>
-                      </td>
-                      <td className="px-5 py-4">
-                        <span className={`inline-flex rounded-xl px-3 py-1.5 text-xs font-semibold ${statusTone(onboardingStatus)}`}>
-                          {labelForStatus(onboardingStatus)}
-                        </span>
-                      </td>
-                      <td className="whitespace-nowrap px-5 py-4 text-sm text-[#8ea0bd]">
-                        {item.createdAt ? new Date(item.createdAt).toLocaleDateString("pt-BR") : "-"}
-                      </td>
-                      <td className="px-5 py-4">
-                        <div className="flex min-w-[360px] justify-end gap-2">
-                          <button
-                            type="button"
-                            onClick={() => handleOpenDetails(item.id)}
-                            className="inline-flex items-center gap-1.5 rounded-xl border border-[#d95b9a]/40 bg-[#3c1228] px-3 py-2 text-xs font-semibold text-[#f08abb] transition hover:bg-[#52183a]"
-                          >
-                            <MaterialIcon name="visibility" className="h-4 w-4" />
-                            Detalhes
-                          </button>
-                          {authStatus === "BLOCKED" ? (
-                            <button
-                              type="button"
-                              onClick={() => handleUnblock(item.id)}
-                              disabled={isBusy}
-                              className="rounded-xl bg-[#03271c] px-3 py-2 text-xs font-semibold text-[#0bd38a] transition hover:brightness-110 disabled:opacity-50"
-                            >
-                              Desbloquear
-                            </button>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => handleBlock(item.id)}
-                              disabled={isBusy}
-                              className="rounded-xl bg-[#2c1013] px-3 py-2 text-xs font-semibold text-[#ff7b8a] transition hover:brightness-110 disabled:opacity-50"
-                            >
-                              Bloquear
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => handleResetOnboarding(item.id)}
-                            disabled={isBusy}
-                            className="rounded-xl border border-white/10 px-3 py-2 text-xs font-semibold text-white transition hover:bg-white/5 disabled:opacity-50"
-                          >
-                            Resetar onboarding
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+    <div className={styles.page}>
+      <div className={styles.pageHeading}>
+        <div>
+          <p className={styles.eyebrow}>Gestão operacional</p>
+          <h1>Motoristas</h1>
+          <p className={styles.description}>Acompanhe cadastros e pendências em um só lugar.</p>
         </div>
-      ) : null}
-    </AdminPageShell>
+        <Link className={styles.primary} href="/admin/documentos">Revisar cadastros <span aria-hidden="true">→</span></Link>
+      </div>
+
+      {error && <div role="alert" className={styles.error}>{error} <button type="button" className={styles.secondary} onClick={() => void load()}>Tentar novamente</button></div>}
+      {loading ? <p role="status" className={styles.notice}>Carregando motoristas…</p> : (
+        <>
+          {(!error || items.length > 0) && <div className={styles.metrics} aria-label="Resumo da lista">
+            {operations.map((metric) => <div className={styles.metric} key={metric.label}><span>{metric.label}</span><strong>{metric.value}</strong><MaterialIcon name={metric.icon} className={styles.metricIcon} /></div>)}
+          </div>}
+
+          <section className={styles.panel} aria-labelledby="drivers-list-title">
+            <div className={styles.panelHeading}><h2 id="drivers-list-title">Lista de motoristas</h2><p>Consulte o status da conta e a etapa do cadastro.</p></div>
+            <div className={styles.filters}>
+              <label>Buscar motorista<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Nome, e-mail ou telefone" /></label>
+              <label>Status<select value={authStatusFilter} onChange={(event) => setAuthStatusFilter(event.target.value)}>
+                <option value="ALL">Todos</option><option value="ACTIVE">Ativos</option><option value="PENDING">Pendentes</option><option value="PENDING_EMAIL">E-mail pendente</option><option value="UNDER_REVIEW">Em análise</option><option value="BLOCKED">Bloqueados</option><option value="INACTIVE">Inativos</option>
+              </select></label>
+              <label>Onboarding<select value={onboardingFilter} onChange={(event) => setOnboardingFilter(event.target.value)}>
+                <option value="ALL">Todos</option><option value="COMPLETED">Completo</option><option value="UNDER_REVIEW">Em análise</option><option value="PENDING">Pendente</option>
+              </select></label>
+              <button type="button" className={styles.secondary} onClick={() => { setQuery(""); setAuthStatusFilter("ALL"); setOnboardingFilter("ALL"); }}>Limpar</button>
+            </div>
+            {filteredItems.length === 0 ? <p className={styles.notice}>{error ? "A lista não está disponível." : "Nenhum motorista encontrado."}</p> : (
+              <div className={styles.tableWrap}>
+                <table className={styles.driverTable} role="table">
+                  <caption className="sr-only">Tabela operacional de motoristas</caption>
+                  <thead role="rowgroup"><tr role="row">
+                    <th scope="col" role="columnheader">Motorista</th><th scope="col" role="columnheader">Status da conta</th><th scope="col" role="columnheader">Onboarding</th><th scope="col" role="columnheader">Cadastro</th><th scope="col" role="columnheader">Ações</th>
+                  </tr></thead>
+                  <tbody role="rowgroup">
+                    {filteredItems.map((item) => {
+                      const name = item.name || "Motorista sem nome";
+                      const initials = name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
+                      return <tr key={item.id} role="row">
+                        <td role="cell"><div className={styles.driver}><span aria-hidden="true" className={styles.avatar}>{initials}</span><div><strong>{name}</strong><small>{item.email || item.phone || "Sem contato"}</small></div></div></td>
+                        <td role="cell" data-label="Status da conta"><span className={`${styles.badge} ${statusTone(item.authStatus)}`}>{labelForStatus(item.authStatus)}</span></td>
+                        <td role="cell" data-label="Onboarding">{labelForStatus(item.onboardingStatus)}</td>
+                        <td role="cell" data-label="Cadastro">{item.createdAt ? new Date(item.createdAt).toLocaleDateString("pt-BR") : "—"}</td>
+                        <td role="cell"><button type="button" aria-label={`Detalhes de ${name}`} onClick={() => void handleOpenDetails(item.id)} className={styles.detailsLink}>Detalhes <span aria-hidden="true">›</span></button></td>
+                      </tr>;
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            <p className={styles.tableFooter} aria-live="polite">Exibindo {filteredItems.length} de {items.length} motoristas carregados{listTotal !== null && listTotal > items.length ? ` · ${listTotal} na base` : ""}</p>
+          </section>
+        </>
+      )}
+    </div>
   );
 }
 
 function DriverDetailsPanel({
   details,
-  onClose
+  busy,
+  onAccountChange,
+  onReset
 }: {
   details: AdminDriverDetails;
-  onClose: () => void;
+  busy: boolean;
+  onAccountChange: () => void;
+  onReset: () => void;
 }) {
   const onboarding = details.onboardingStatus;
   const steps = Object.entries(onboarding?.steps || {});
@@ -440,30 +331,28 @@ function DriverDetailsPanel({
 
   return (
     <div className="min-h-[60vh]">
-      <div className="w-full max-w-6xl rounded-[28px] border border-white/10 bg-[#111111] shadow-2xl">
-        <div className="flex items-start justify-between border-b border-white/10 p-6 md:p-8">
+      <div className="w-full max-w-6xl rounded-[28px] border border-slate-200 bg-white shadow-sm">
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 p-5 md:p-8">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#d95b9a]">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#a41159]">
               Detalhes do motorista
             </p>
-            <h2 className="mt-2 text-2xl font-bold text-white">
+            <h2 className="mt-2 text-2xl font-bold text-slate-900">
               {details.user.name || "Motorista sem nome"}
             </h2>
-            <p className="mt-1 text-sm text-[#8ea0bd]">
+            <p className="mt-1 text-sm text-slate-600">
               {details.user.email || details.user.phone || "Sem contato"}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="inline-flex items-center gap-2 rounded-xl border border-white/10 px-4 py-2 text-sm text-[#b7c3d8] hover:bg-white/5"
-          >
-            <MaterialIcon name="arrow_back" className="h-5 w-5" />
-            Voltar
-          </button>
+          <div className={styles.sensitiveActions}>
+            <button type="button" className={styles.secondary} onClick={onAccountChange} disabled={busy}>
+              {details.user.authStatus === "BLOCKED" ? "Desbloquear" : "Bloquear"}
+            </button>
+            <button type="button" className={styles.secondary} onClick={onReset} disabled={busy}>Resetar onboarding</button>
+          </div>
         </div>
 
-        <div className="grid gap-4 border-b border-white/10 p-6 md:grid-cols-4 md:p-8">
+        <div className="grid gap-4 border-b border-slate-200 p-6 md:grid-cols-4 md:p-8">
           <SummaryCard label="Conta" value={labelForStatus(details.user.authStatus)} />
           <SummaryCard label="Onboarding" value={labelForStatus(onboardingLabel)} />
           <SummaryCard
@@ -477,12 +366,12 @@ function DriverDetailsPanel({
         </div>
 
         {onboarding?.blockingReasons?.length ? (
-          <div className="mx-6 mt-6 rounded-2xl border border-amber-400/20 bg-amber-400/5 p-4 md:mx-8">
-            <p className="text-sm font-semibold text-amber-100">Pendências para ficar online</p>
-            <p className="mt-1 text-xs text-amber-100/70">
+          <div className="mx-6 mt-6 rounded-2xl border border-amber-400/20 bg-amber-50 p-4 md:mx-8">
+            <p className="text-sm font-semibold text-amber-900">Pendências para ficar online</p>
+            <p className="mt-1 text-xs text-amber-900">
               A conta pode estar ativa, mas o motorista só fica online após resolver estas etapas.
             </p>
-            <ul className="mt-3 grid gap-2 text-sm text-amber-50 md:grid-cols-2">
+            <ul className="mt-3 grid gap-2 text-sm text-amber-900 md:grid-cols-2">
               {onboarding.blockingReasons.map((reason) => <li key={reason}>• {reason}</li>)}
             </ul>
           </div>
@@ -495,17 +384,17 @@ function DriverDetailsPanel({
               {steps.map(([key, step]) => (
                 <div
                   key={key}
-                  className="flex items-center justify-between rounded-2xl border border-white/10 bg-black px-4 py-4"
+                  className="flex items-center justify-between rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4"
                 >
                   <div className="flex items-center gap-3">
-                    <span className={`flex h-8 w-8 items-center justify-center rounded-full text-sm ${step.completed ? "bg-[#03271c] text-[#0bd38a]" : step.underReview ? "bg-[#30260c] text-[#f6c453]" : "bg-[#2c1013] text-[#ff7b8a]"}`}>
+                    <span className={`flex h-8 w-8 items-center justify-center rounded-full text-sm ${step.completed ? "bg-emerald-100 text-emerald-800" : step.underReview ? "bg-amber-100 text-amber-900" : "bg-red-100 text-red-800"}`}>
                       {step.completed ? "✓" : step.underReview ? "…" : "!"}
                     </span>
-                    <span className="text-sm font-medium text-white">
+                    <span className="text-sm font-medium text-slate-900">
                       {onboardingStepLabels[key] || key}
                     </span>
                   </div>
-                  <span className="text-xs text-[#9aa8c1]">
+                  <span className="text-xs text-slate-600">
                     {step.completed ? "Concluído" : step.underReview ? "Em análise" : "Pendente"}
                   </span>
                 </div>
@@ -515,7 +404,7 @@ function DriverDetailsPanel({
 
           <section>
             <SectionTitle title="Dados do cadastro" />
-            <div className="mt-4 space-y-3 rounded-2xl border border-white/10 bg-black p-5 text-sm">
+            <div className="mt-4 space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-5 text-sm">
               <InfoRow label="Telefone" value={details.user.phone} />
               <InfoRow label="CPF" value={details.user.cpf} />
               <InfoRow label="E-mail verificado" value={details.user.emailVerified ? "Sim" : "Não"} />
@@ -527,7 +416,7 @@ function DriverDetailsPanel({
 
           <section className="md:col-span-2">
             <SectionTitle title="Segurança e recuperação de acesso" />
-            <p className="mt-1 text-xs text-[#708099]">
+            <p className="mt-1 text-xs text-slate-600">
               Histórico seguro das tentativas de recuperação. Senhas, códigos e tokens nunca são exibidos.
             </p>
             <div className="mt-4 space-y-3">
@@ -537,18 +426,18 @@ function DriverDetailsPanel({
                 const provider = eventDetails.provider ? String(eventDetails.provider) : "";
                 const retryable = eventDetails.retryable === true ? "Pode tentar novamente" : "";
                 return (
-                  <div key={event.id} className="rounded-2xl border border-white/10 bg-black p-4">
+                  <div key={event.id} className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div>
-                        <p className="font-medium text-white">{securityEventLabel(event.action)}</p>
-                        <p className="mt-1 text-xs text-[#708099]">{formatDate(event.createdAt)}</p>
+                        <p className="font-medium text-slate-900">{securityEventLabel(event.action)}</p>
+                        <p className="mt-1 text-xs text-slate-600">{formatDate(event.createdAt)}</p>
                       </div>
                       <span className="rounded-lg bg-[#1f2d4b] px-2.5 py-1 text-xs text-[#9bb0d1]">
                         {eventDetails.channel ? String(eventDetails.channel) : "AUTENTICAÇÃO"}
                       </span>
                     </div>
                     {(outcome || provider || retryable) ? (
-                      <p className="mt-3 text-xs text-[#9aa8c1]">
+                      <p className="mt-3 text-xs text-slate-600">
                         {[outcome, provider, retryable].filter(Boolean).join(" · ")}
                       </p>
                     ) : null}
@@ -562,15 +451,15 @@ function DriverDetailsPanel({
             <SectionTitle title={`Documentos (${details.documents.length})`} />
             <div className="mt-4 space-y-3">
               {details.documents.length ? details.documents.map((document) => (
-                <div key={document.id} className="rounded-2xl border border-white/10 bg-black p-4">
+                <div key={document.id} className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
                   <div className="flex items-center justify-between gap-3">
                     <div>
-                      <p className="font-medium text-white">{document.type}{document.side ? ` · ${document.side}` : ""}</p>
-                      <p className="mt-1 text-xs text-[#708099]">Enviado em {formatDate(document.createdAt)}</p>
+                      <p className="font-medium text-slate-900">{document.type}{document.side ? ` · ${document.side}` : ""}</p>
+                      <p className="mt-1 text-xs text-slate-600">Enviado em {formatDate(document.createdAt)}</p>
                     </div>
                     <span className="rounded-lg bg-[#1f2d4b] px-2.5 py-1 text-xs text-[#9bb0d1]">{labelForStatus(document.status)}</span>
                   </div>
-                  {document.rejectionReason ? <p className="mt-3 text-xs text-[#ff9ca7]">Motivo: {document.rejectionReason}</p> : null}
+                  {document.rejectionReason ? <p className="mt-3 text-xs text-red-800">Motivo: {document.rejectionReason}</p> : null}
                 </div>
               )) : <EmptyDetail text="Nenhum documento enviado." />}
             </div>
@@ -580,16 +469,16 @@ function DriverDetailsPanel({
             <SectionTitle title={`Veículos (${details.vehicles.length})`} />
             <div className="mt-4 space-y-3">
               {details.vehicles.length ? details.vehicles.map((vehicle) => (
-                <div key={vehicle.id} className="rounded-2xl border border-white/10 bg-black p-4">
+                <div key={vehicle.id} className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <p className="font-medium text-white">{vehicle.manufacturer} {vehicle.modelName}</p>
-                      <p className="mt-1 text-sm text-[#8ea0bd]">{vehicle.vehiclePlate || "Sem placa"} · {vehicle.color || "Cor não informada"}</p>
+                      <p className="font-medium text-slate-900">{vehicle.manufacturer} {vehicle.modelName}</p>
+                      <p className="mt-1 text-sm text-slate-600">{vehicle.vehiclePlate || "Sem placa"} · {vehicle.color || "Cor não informada"}</p>
                     </div>
-                    <span className="rounded-lg bg-[#3c1228] px-2.5 py-1 text-xs text-[#d95b9a]">{labelForStatus(vehicle.status)}</span>
+                    <span className="rounded-lg bg-[#3c1228] px-2.5 py-1 text-xs text-[#a41159]">{labelForStatus(vehicle.status)}</span>
                   </div>
-                  <p className="mt-3 text-xs text-[#9aa8c1]">Documentação: {labelForStatus(vehicle.documentationStatus)} · Fotos: {vehicle.photos?.length || 0}</p>
-                  {vehicle.photos?.some((photo) => photo.rejectionReason) ? <p className="mt-2 text-xs text-[#ff9ca7]">Há fotos rejeitadas que precisam de novo envio.</p> : null}
+                  <p className="mt-3 text-xs text-slate-600">Documentação: {labelForStatus(vehicle.documentationStatus)} · Fotos: {vehicle.photos?.length || 0}</p>
+                  {vehicle.photos?.some((photo) => photo.rejectionReason) ? <p className="mt-2 text-xs text-red-800">Há fotos rejeitadas que precisam de novo envio.</p> : null}
                 </div>
               )) : <EmptyDetail text="Nenhum veículo cadastrado." />}
             </div>
@@ -601,17 +490,17 @@ function DriverDetailsPanel({
 }
 
 function SummaryCard({ label, value }: { label: string; value: string }) {
-  return <div className="rounded-2xl border border-white/10 bg-black p-4"><p className="text-xs uppercase tracking-[0.08em] text-[#708099]">{label}</p><p className="mt-2 text-sm font-semibold text-white">{value}</p></div>;
+  return <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4"><p className="text-xs uppercase tracking-[0.08em] text-slate-600">{label}</p><p className="mt-2 text-sm font-semibold text-slate-900">{value}</p></div>;
 }
 
 function SectionTitle({ title }: { title: string }) {
-  return <h3 className="text-base font-semibold text-white">{title}</h3>;
+  return <h3 className="text-base font-semibold text-slate-900">{title}</h3>;
 }
 
 function InfoRow({ label, value }: { label: string; value?: string | null }) {
-  return <div className="flex items-center justify-between gap-4 border-b border-white/5 pb-3 last:border-0 last:pb-0"><span className="text-[#708099]">{label}</span><span className="text-right text-white">{value || "-"}</span></div>;
+  return <div className="flex items-center justify-between gap-4 border-b border-white/5 pb-3 last:border-0 last:pb-0"><span className="text-slate-600">{label}</span><span className="text-right text-slate-900">{value || "-"}</span></div>;
 }
 
 function EmptyDetail({ text }: { text: string }) {
-  return <div className="rounded-2xl border border-dashed border-white/10 p-5 text-sm text-[#708099]">{text}</div>;
+  return <div className="rounded-2xl border border-dashed border-slate-200 p-5 text-sm text-slate-600">{text}</div>;
 }

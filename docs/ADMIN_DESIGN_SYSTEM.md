@@ -1,0 +1,25 @@
+# Admin TMJ: design system 60/30/10
+
+A proporção orienta o peso visual, não uma porcentagem literal de pixels.
+
+| Papel | Tokens | Aplicação |
+| --- | --- | --- |
+| 60% base | #F4F6F8 / #FFFFFF | Fundo do espaço de trabalho, tabelas e painéis |
+| 30% estrutura | #132238 / #1D314D | Menu, títulos, texto e seção ativa |
+| 10% destaque | #F50C8B / #C4146B | Rosa original nos marcadores; rosa mais escuro no botão com branco, contraste 5,74:1 |
+
+A logo rosa fornecida pela TMJ é usada sem mudanças. Sua inclusão no Admin não
+troca a imagem do site público ou dos aplicativos. Use o rosa para uma ação
+principal por página; estados não dependem apenas de cor. Foco visível e alvos
+de toque de 44 px. Espaçamentos principais: 8, 16, 24 e 32 px. Painéis com raio
+de 12 px. Em janelas baixas, só a lista lateral tem rolagem.
+
+## Motoristas: implantação piloto
+
+Desktop usa tabela com busca e filtros, e celular usa cartões com os mesmos
+campos e uma navegação expansível. Os indicadores resumem apenas os registros
+carregados; não representam toda a base quando existe paginação da API.
+O atalho Revisar cadastros abre Aprovações. Bloquear, desbloquear e resetar
+continuam usando as operações existentes, estão disponíveis nos detalhes e
+pedem confirmação. Auth, endpoints, permissões e outras páginas mantêm o
+comportamento anterior.
