@@ -50,3 +50,11 @@ Abrir um perfil mantém a página e filtros para a volta. Em Motoristas, as
 ações de conta ficam em Gerenciar acesso e continuam pedindo confirmação.
 Em Passageiros, o perfil reúne corridas, pagamentos, suporte e segurança,
 sem introduzir operações de escrita. A API não mudou.
+
+## Gestão de tarifas
+
+A rota de Tarifas separa catálogo, composição salva, simulação e edição.
+O simulador usa base + distância, soma custo fixo e aplica a intermediação
+ao subtotal, como na cotação atual. Ativação é pelo status, não pelas datas.
+Tarifas novas começam inativas na interface; a desativação avisa sobre
+vínculos e usa a operação já existente, sem excluir histórico.
