@@ -93,16 +93,16 @@ export function AdminHeaderSheets() {
 
   return (
     <>
-      <div className="flex items-center gap-8">
+      <div className="flex items-center gap-2">
         <button
           type="button"
           onClick={() => setOpenSheet("notifications")}
           aria-label={`Abrir notificações${unreadCount ? `, ${unreadCount} não lidas` : ""}`}
-          className="relative text-[#b5c0d5] transition hover:text-white focus:outline-none focus:ring-2 focus:ring-[#cf2f7d]/70"
+          className="relative grid h-11 w-11 place-items-center rounded-lg text-[color:var(--tmj-muted)] transition hover:text-[color:var(--tmj-navy)] focus:outline-none focus:ring-2 focus:ring-[#cf2f7d]/70"
         >
           <MaterialIcon name="notifications" className="h-7 w-7" />
           {unreadCount ? (
-            <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#cf2f7d] px-1 text-[9px] font-bold text-white">
+            <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--tmj-action)] px-1 text-[9px] font-bold text-white">
               {unreadCount}
             </span>
           ) : null}
@@ -111,7 +111,7 @@ export function AdminHeaderSheets() {
           type="button"
           onClick={() => setOpenSheet("messages")}
           aria-label="Abrir mensagens"
-          className="text-[#b5c0d5] transition hover:text-white focus:outline-none focus:ring-2 focus:ring-[#cf2f7d]/70"
+          className="grid h-11 w-11 place-items-center rounded-lg text-[color:var(--tmj-muted)] transition hover:text-[color:var(--tmj-navy)] focus:outline-none focus:ring-2 focus:ring-[#cf2f7d]/70"
         >
           <MaterialIcon name="chat" className="h-7 w-7" />
         </button>
@@ -131,14 +131,14 @@ export function AdminHeaderSheets() {
             role="dialog"
             aria-modal="true"
             aria-labelledby={`${openSheet}-sheet-title`}
-            className="relative flex h-full w-full max-w-[460px] flex-col border-l border-white/10 bg-[#0b0b0b] shadow-[-24px_0_60px_rgba(0,0,0,0.45)] outline-none"
+            className="relative flex h-full w-full max-w-[460px] flex-col border-l border-[color:var(--tmj-border)] bg-white shadow-xl outline-none"
           >
-            <div className="flex items-center justify-between border-b border-white/10 px-6 py-5">
+            <div className="flex items-center justify-between border-b border-[color:var(--tmj-border)] px-6 py-5">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#cf2f7d]">
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--tmj-action)]">
                   Central administrativa
                 </p>
-                <h2 id={`${openSheet}-sheet-title`} className="mt-1 text-xl font-bold text-white">
+                <h2 id={`${openSheet}-sheet-title`} className="mt-1 text-xl font-bold text-[color:var(--tmj-navy)]">
                   {openSheet === "notifications" ? "Notificações" : "Mensagens"}
                 </h2>
               </div>
@@ -146,7 +146,7 @@ export function AdminHeaderSheets() {
                 type="button"
                 onClick={() => setOpenSheet(null)}
                 aria-label="Fechar"
-                className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 text-[#9aa8c1] transition hover:bg-white/5 hover:text-white"
+                className="flex h-10 w-10 items-center justify-center rounded-xl border border-[color:var(--tmj-border)] text-[color:var(--tmj-muted)] transition hover:bg-[#eef3f8] hover:text-[color:var(--tmj-navy)]"
               >
                 <MaterialIcon name="close" className="h-5 w-5" />
               </button>
@@ -155,12 +155,12 @@ export function AdminHeaderSheets() {
             {openSheet === "notifications" ? (
               <div className="flex min-h-0 flex-1 flex-col">
                 <div className="flex items-center justify-between px-6 py-4">
-                  <span className="text-sm text-[#8ea0bd]">{unreadCount} não lidas</span>
+                  <span className="text-sm text-[color:var(--tmj-muted)]">{unreadCount} não lidas</span>
                   <button
                     type="button"
                     onClick={() => setNotifications((items) => items.map((item) => ({ ...item, unread: false })))}
                     disabled={!unreadCount}
-                    className="text-sm font-semibold text-[#cf2f7d] transition hover:text-[#e25098] disabled:cursor-default disabled:opacity-40"
+                    className="text-sm font-semibold text-[color:var(--tmj-action)] transition hover:text-[#a9105c] disabled:cursor-default disabled:opacity-40"
                   >
                     Marcar todas como lidas
                   </button>
@@ -171,18 +171,18 @@ export function AdminHeaderSheets() {
                       key={notification.id}
                       type="button"
                       onClick={() => setNotifications((items) => items.map((item) => item.id === notification.id ? { ...item, unread: false } : item))}
-                      className={`flex w-full gap-4 rounded-[18px] border p-4 text-left transition hover:border-[#cf2f7d]/35 ${notification.unread ? "border-[#cf2f7d]/25 bg-[#25101b]" : "border-white/10 bg-[#111111]"}`}
+                      className={`flex w-full gap-4 rounded-[18px] border p-4 text-left transition hover:border-[#cf2f7d]/35 ${notification.unread ? "border-[#cf2f7d]/25 bg-[#fce9f2]" : "border-[color:var(--tmj-border)] bg-white"}`}
                     >
-                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#3a1224] text-[#d63384]">
+                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#fce9f2] text-[#a9105c]">
                         <MaterialIcon name={notification.icon} className="h-5 w-5" />
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="flex items-start justify-between gap-3">
-                          <span className="font-semibold text-white">{notification.title}</span>
-                          {notification.unread ? <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#cf2f7d]" /> : null}
+                          <span className="font-semibold text-[color:var(--tmj-navy)]">{notification.title}</span>
+                          {notification.unread ? <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[var(--tmj-action)]" /> : null}
                         </span>
-                        <span className="mt-1 block text-sm leading-5 text-[#8ea0bd]">{notification.description}</span>
-                        <span className="mt-2 block text-xs text-[#65728a]">{notification.time}</span>
+                        <span className="mt-1 block text-sm leading-5 text-[color:var(--tmj-muted)]">{notification.description}</span>
+                        <span className="mt-2 block text-xs text-[color:var(--tmj-muted)]">{notification.time}</span>
                       </span>
                     </button>
                   ))}
@@ -190,29 +190,29 @@ export function AdminHeaderSheets() {
               </div>
             ) : (
               <div className="flex min-h-0 flex-1 flex-col">
-                <div className="border-b border-white/10 p-4">
+                <div className="border-b border-[color:var(--tmj-border)] p-4">
                   <label className="relative block">
-                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[#71809b]"><MaterialIcon name="search" className="h-5 w-5" /></span>
-                    <input aria-label="Pesquisar conversas" placeholder="Pesquisar conversas..." className="w-full rounded-xl border border-white/10 bg-[#111111] py-3 pl-12 pr-4 text-sm text-white outline-none placeholder:text-[#65728a] focus:border-[#cf2f7d]/55" />
+                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[color:var(--tmj-muted)]"><MaterialIcon name="search" className="h-5 w-5" /></span>
+                    <input aria-label="Pesquisar conversas" placeholder="Pesquisar conversas..." className="w-full rounded-xl border border-[color:var(--tmj-border)] bg-white py-3 pl-12 pr-4 text-sm text-[color:var(--tmj-navy)] outline-none placeholder:text-[color:var(--tmj-muted)] focus:border-[#cf2f7d]/55" />
                   </label>
                 </div>
-                <div className="max-h-[215px] overflow-y-auto border-b border-white/10 p-3">
+                <div className="max-h-[215px] overflow-y-auto border-b border-[color:var(--tmj-border)] p-3">
                   {conversations.map((conversation) => (
-                    <button key={conversation.id} type="button" onClick={() => { setActiveConversation(conversation); setSentMessages([]); }} className={`flex w-full items-center gap-3 rounded-2xl p-3 text-left transition ${activeConversation.id === conversation.id ? "bg-[#3a1224]" : "hover:bg-white/5"}`}>
-                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#1f2d4b] text-[#91a4c4]"><MaterialIcon name="person" className="h-5 w-5" /></span>
-                      <span className="min-w-0 flex-1"><span className="flex justify-between gap-2"><strong className="truncate text-sm text-white">{conversation.name}</strong><small className="text-[#65728a]">{conversation.time}</small></span><span className="mt-1 block truncate text-xs text-[#8ea0bd]">{conversation.preview}</span></span>
+                    <button key={conversation.id} type="button" onClick={() => { setActiveConversation(conversation); setSentMessages([]); }} className={`flex w-full items-center gap-3 rounded-2xl p-3 text-left transition ${activeConversation.id === conversation.id ? "bg-[#fce9f2]" : "hover:bg-[#eef3f8]"}`}>
+                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#eef3f8] text-[#264c79]"><MaterialIcon name="person" className="h-5 w-5" /></span>
+                      <span className="min-w-0 flex-1"><span className="flex justify-between gap-2"><strong className="truncate text-sm text-[color:var(--tmj-navy)]">{conversation.name}</strong><small className="text-[color:var(--tmj-muted)]">{conversation.time}</small></span><span className="mt-1 block truncate text-xs text-[color:var(--tmj-muted)]">{conversation.preview}</span></span>
                     </button>
                   ))}
                 </div>
                 <div className="flex min-h-0 flex-1 flex-col">
-                  <div className="border-b border-white/10 px-5 py-3"><p className="font-semibold text-white">{activeConversation.name}</p><p className="text-xs text-[#8ea0bd]">{activeConversation.role}</p></div>
+                  <div className="border-b border-[color:var(--tmj-border)] px-5 py-3"><p className="font-semibold text-[color:var(--tmj-navy)]">{activeConversation.name}</p><p className="text-xs text-[color:var(--tmj-muted)]">{activeConversation.role}</p></div>
                   <div className="flex-1 space-y-3 overflow-y-auto p-5">
-                    <div className="max-w-[82%] rounded-2xl rounded-tl-sm bg-[#1b1b1b] px-4 py-3 text-sm leading-5 text-[#d9dfeb]">{activeConversation.preview}</div>
-                    {sentMessages.map((sentMessage, index) => <div key={`${sentMessage}-${index}`} className="ml-auto max-w-[82%] rounded-2xl rounded-tr-sm bg-[#cf2f7d] px-4 py-3 text-sm leading-5 text-white">{sentMessage}</div>)}
+                    <div className="max-w-[82%] rounded-2xl rounded-tl-sm bg-[#eef3f8] px-4 py-3 text-sm leading-5 text-[color:var(--tmj-muted)]">{activeConversation.preview}</div>
+                    {sentMessages.map((sentMessage, index) => <div key={`${sentMessage}-${index}`} className="ml-auto max-w-[82%] rounded-2xl rounded-tr-sm bg-[var(--tmj-action)] px-4 py-3 text-sm leading-5 text-white">{sentMessage}</div>)}
                   </div>
-                  <form onSubmit={submitMessage} className="flex gap-3 border-t border-white/10 p-4">
-                    <input value={message} onChange={(event) => setMessage(event.target.value)} aria-label="Digite sua mensagem" placeholder="Digite uma mensagem..." className="min-w-0 flex-1 rounded-xl border border-white/10 bg-[#111111] px-4 py-3 text-sm text-white outline-none placeholder:text-[#65728a] focus:border-[#cf2f7d]/55" />
-                    <button type="submit" disabled={!message.trim()} className="rounded-xl bg-[#cf2f7d] px-5 text-sm font-bold text-white transition hover:bg-[#df3e8d] disabled:cursor-not-allowed disabled:opacity-40">Enviar</button>
+                  <form onSubmit={submitMessage} className="flex gap-3 border-t border-[color:var(--tmj-border)] p-4">
+                    <input value={message} onChange={(event) => setMessage(event.target.value)} aria-label="Digite sua mensagem" placeholder="Digite uma mensagem..." className="min-w-0 flex-1 rounded-xl border border-[color:var(--tmj-border)] bg-white px-4 py-3 text-sm text-[color:var(--tmj-navy)] outline-none placeholder:text-[color:var(--tmj-muted)] focus:border-[#cf2f7d]/55" />
+                    <button type="submit" disabled={!message.trim()} className="rounded-xl bg-[var(--tmj-action)] px-5 text-sm font-bold text-white transition hover:bg-[var(--tmj-action-hover)] disabled:cursor-not-allowed disabled:opacity-40">Enviar</button>
                   </form>
                 </div>
               </div>

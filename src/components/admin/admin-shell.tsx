@@ -42,8 +42,7 @@ export function AdminShell({
   const [searchResults, setSearchResults] = useState<AdminSearchResults | null>(null);
   const [searchError, setSearchError] = useState("");
   const [isSearchFocused, setIsSearchFocused] = useState(false);
-  const normalizedPath = pathname.replace(/\/$/, "");
-  const isOperationTheme = ["/admin/motoristas", "/admin/passageiros", "/admin/corridas"].includes(normalizedPath);
+  const normalizedPath = decodeURI(pathname).replace(/\/$/, "");
   const isActive = (href: string) =>
     normalizedPath === href || (href !== "/admin" && normalizedPath.startsWith(href + "/"));
   const isLoginRoute = pathname === "/admin/login" || pathname === "/admin/login/";
@@ -101,8 +100,8 @@ export function AdminShell({
 
   if (isInitializing) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#020202] text-white">
-        <div className="text-sm uppercase tracking-[0.24em] text-white/45">
+      <main className={`flex min-h-screen items-center justify-center ${styles.theme}`}>
+        <div className="text-sm uppercase tracking-[0.24em] text-[#526176]">
           Carregando portal...
         </div>
       </main>
@@ -114,15 +113,11 @@ export function AdminShell({
   }
 
   return (
-    <main className={"min-h-screen bg-black text-white " + (isOperationTheme ? styles.pilot : "")}>
+    <main className={"min-h-screen " + styles.theme}>
       <div className="flex min-h-screen">
-        <aside className={"relative z-20 hidden w-[320px] shrink-0 border-r border-white/10 bg-black xl:flex xl:flex-col " + (isOperationTheme ? styles.sidebar : "")}>
+        <aside className={"relative z-20 shrink-0 border-r " + styles.sidebar}>
           <div className="flex items-center gap-4 px-8 py-8">
-            {isOperationTheme ? <Image src="/assets/tmj-admin-logo.png" width={40} height={40} alt="TMJApp" className={styles.brandLogo} /> : (
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#cf2f7d] text-white shadow-[0_14px_34px_rgba(207,47,125,0.25)]">
-              <MaterialIcon name="airport_shuttle" className="h-6 w-6" />
-            </div>
-            )}
+            <Image src="/assets/tmj-admin-logo.png" width={40} height={40} alt="TMJApp" className={styles.brandLogo} />
             <div>
               <p className="text-[18px] font-bold leading-tight text-white">TMJApp</p>
               <p className="mt-1 text-[13px] font-semibold uppercase tracking-[0.18em] text-[#9aa8c1]">
@@ -131,14 +126,14 @@ export function AdminShell({
             </div>
           </div>
 
-          <nav className={"px-5 pt-6 " + (isOperationTheme ? styles.sidebarNav : "")} aria-label="Navegação principal">
-            <div className={isOperationTheme ? styles.navSections : "space-y-7"}>
+          <nav className={"px-5 pt-6 " + styles.sidebarNav} aria-label="Navegação principal">
+            <div className={styles.navSections}>
               {navigationGroups.map((group) => (
                 <div key={group}>
                   <p className="px-6 pb-2 text-[11px] font-bold uppercase tracking-[0.18em] text-[#71809a]">
                     {group}
                   </p>
-                  <div className={isOperationTheme ? styles.navItems : "space-y-1"}>
+                  <div className={styles.navItems}>
                     {adminNavigationItems
                       .filter((item) => item.group === group)
                       .map((item) => {
@@ -202,15 +197,15 @@ export function AdminShell({
         </aside>
 
         <section className="relative z-0 flex min-h-screen min-w-0 flex-1 flex-col">
-          {isOperationTheme && <details key={normalizedPath} className={styles.mobileNav}>
+          <details key={normalizedPath} className={styles.mobileNav}>
             <summary><Image src="/assets/tmj-admin-logo.png" width={32} height={32} alt="TMJApp" className={styles.brandLogo} /><span>TMJApp · Menu</span><MaterialIcon name="expand_more" className="ml-auto h-5 w-5" /></summary>
             <nav aria-label="Navegação no celular">
               {[...adminNavigationItems, ...adminSecondaryNavigationItems].map((item) => <Link key={item.href} href={item.href} aria-current={isActive(item.href) ? "page" : undefined}>{item.label}</Link>)}
               <button type="button" onClick={handleLogout}>Sair</button>
             </nav>
-          </details>}
-          <header className={"relative z-10 border-b border-white/10 px-10 py-5 " + (isOperationTheme ? styles.header : "")}>
-            <div className={"flex flex-col gap-5 2xl:flex-row 2xl:items-center 2xl:justify-between " + (isOperationTheme ? styles.headerInner : "")}>
+          </details>
+          <header className={"relative z-10 border-b " + styles.header}>
+            <div className={"flex " + styles.headerInner}>
               <div className="relative w-full max-w-[760px]">
                 <span className="absolute left-5 top-1/2 -translate-y-1/2 text-[#8a99b4]">
                   <MaterialIcon name="search" className="h-6 w-6" />
@@ -223,15 +218,15 @@ export function AdminShell({
                   onChange={(event) => setSearchValue(event.target.value)}
                   onFocus={() => setIsSearchFocused(true)}
                   onBlur={() => window.setTimeout(() => setIsSearchFocused(false), 120)}
-                  className={"w-full rounded-2xl border border-white/12 bg-[#0f0f0f] py-4 pl-16 pr-5 text-[17px] text-[#dfe5ef] outline-none transition placeholder:text-[#6f7d95] focus:border-[#cf2f7d]/55 " + (isOperationTheme ? styles.headerSearch : "")}
+                  className={"w-full pr-4 transition placeholder:text-[#526176] " + styles.headerSearch}
                 />
                 {isSearchFocused && searchValue.trim().length >= 2 ? (
-                  <div className="absolute left-0 right-0 top-[calc(100%+10px)] z-20 overflow-hidden rounded-[20px] border border-white/10 bg-[#111111] shadow-[0_24px_48px_rgba(0,0,0,0.35)]">
+                  <div className="absolute left-0 right-0 top-[calc(100%+10px)] z-20 overflow-hidden rounded-[20px] border border-[#dce3eb] bg-white shadow-[0_12px_36px_rgba(19,34,56,0.15)]">
                     {searchError ? (
-                      <div className="px-5 py-4 text-sm text-red-200">{searchError}</div>
+                      <div className="px-5 py-4 text-sm text-red-800">{searchError}</div>
                     ) : null}
                     {!searchError && searchResults ? (
-                      <div className="divide-y divide-white/10">
+                      <div className="divide-y divide-[#dce3eb]">
                         {[
                           {
                             label: "Usuários",
@@ -264,14 +259,14 @@ export function AdminShell({
                           .filter((section) => section.items.length)
                           .map((section) => (
                             <div key={section.label} className="px-5 py-4">
-                              <p className="mb-3 text-xs uppercase tracking-[0.18em] text-[#8ea0bd]">
+                              <p className="mb-3 text-xs uppercase tracking-[0.18em] text-[#526176]">
                                 {section.label}
                               </p>
                               <div className="space-y-3">
                                 {section.items.map((item) => (
                                   <div key={item.id} className="text-sm">
-                                    <p className="text-white">{item.primary}</p>
-                                    <p className="text-[#7c8aa3]">{item.secondary}</p>
+                                    <p className="text-[#132238]">{item.primary}</p>
+                                    <p className="text-[#526176]">{item.secondary}</p>
                                   </div>
                                 ))}
                               </div>
@@ -281,7 +276,7 @@ export function AdminShell({
                         !searchResults.vehicles.length &&
                         !searchResults.documents.length &&
                         !searchResults.rides.length ? (
-                          <div className="px-5 py-4 text-sm text-[#8ea0bd]">
+                          <div className="px-5 py-4 text-sm text-[#526176]">
                             Nenhum resultado encontrado.
                           </div>
                         ) : null}
@@ -291,11 +286,11 @@ export function AdminShell({
                 ) : null}
               </div>
 
-              <div className={"flex items-center justify-end gap-8 " + (isOperationTheme ? styles.headerActions : "")}>
+              <div className={"flex items-center justify-end " + styles.headerActions}>
                 <AdminHeaderSheets />
                 <div className="hidden h-10 w-px bg-white/12 lg:block" />
                 <div className="flex items-center gap-4">
-                  <div className={"text-right " + (isOperationTheme ? styles.profile : "")}>
+                  <div className={"text-right " + styles.profile}>
                     <p className="text-[20px] font-semibold text-white">
                       {session.user.name}
                     </p>
@@ -303,7 +298,7 @@ export function AdminShell({
                       Administrador Geral
                     </p>
                   </div>
-                  <div className={"flex h-14 w-14 items-center justify-center rounded-full border-2 border-[#e7bf9d] bg-[#f0dec9] text-[#b19174] " + (isOperationTheme ? styles.profileAvatar : "")}>
+                  <div className={styles.profileAvatar}>
                     <MaterialIcon name="person" className="h-7 w-7" />
                   </div>
                 </div>
@@ -311,7 +306,7 @@ export function AdminShell({
             </div>
           </header>
 
-          <div className={"relative z-0 flex-1 overflow-auto bg-black px-10 py-8 " + (isOperationTheme ? styles.workspace : "")}>{children}</div>
+          <div className={"relative z-0 flex-1 " + styles.workspace}>{children}</div>
         </section>
       </div>
     </main>

@@ -1,5 +1,5 @@
-/* Piloto de Motoristas. Sem alterar a aparência das outras áreas. */
-.pilot {
+/* Design system do portal administrativo da TMJ. */
+.theme {
   --tmj-bg: #f4f6f8;
   --tmj-white: #fff;
   --tmj-navy: #132238;
@@ -12,8 +12,8 @@
   background: var(--tmj-bg);
   color: var(--tmj-navy);
 }
-.pilot :is(a, button, input, select, summary):focus-visible { outline: 2px solid #2763ba; outline-offset: 2px; }
-.pilot .sidebar { position: sticky; top: 0; height: 100dvh; width: 248px; background: var(--tmj-navy); border-color: #32435b; }
+.theme :is(a, button, input, select, summary):focus-visible { outline: 2px solid #2763ba; outline-offset: 2px; }
+.theme .sidebar { position: sticky; top: 0; height: 100dvh; width: 248px; background: var(--tmj-navy); border-color: #32435b; }
 .sidebar > div:first-child { flex-shrink: 0; padding: 22px 18px 14px; gap: 10px; }
 .sidebar > div:last-child { flex-shrink: 0; padding: 8px 12px; }
 .sidebar > div:last-child button { min-height: 44px; padding: 6px 10px; font-size: 13px; }
@@ -30,8 +30,8 @@
 .sidebarNav a[aria-current="page"] svg { color: var(--tmj-brand); }
 .brandLogo { display: block; object-fit: contain; border-radius: 10px; flex: none; }
 .mobileNav { display: none; }
-.pilot .workspace { min-width: 0; overflow: visible; padding: 24px clamp(16px, 2.3vw, 32px) 36px; background: var(--tmj-bg); }
-.pilot .header { padding: 10px clamp(16px, 2.3vw, 32px); background: var(--tmj-white); border-color: var(--tmj-border); }
+.theme .workspace { min-width: 0; overflow: visible; padding: 24px clamp(16px, 2.3vw, 32px) 36px; background: var(--tmj-bg); }
+.theme .header { padding: 10px clamp(16px, 2.3vw, 32px); background: var(--tmj-white); border-color: var(--tmj-border); }
 .headerInner { flex-direction: row; align-items: center; justify-content: space-between; gap: 16px; }
 .header .headerSearch { min-height: 42px; padding-block: 8px; padding-left: 48px; border: 1px solid var(--tmj-border); color: var(--tmj-navy); background: var(--tmj-bg); border-radius: 8px; font-size: 13px; }
 .headerActions { flex: none; gap: 12px; }
@@ -85,9 +85,9 @@
 .error button { margin-left: 8px; }
 .sensitiveActions { display: flex; flex-wrap: wrap; gap: 8px; }
 .sensitiveActions .secondary { color: #922637; }
-@media (min-width: 1024px) { .pilot .sidebar { display: flex; flex-direction: column; } }
+@media (min-width: 1024px) { .theme .sidebar { display: flex; flex-direction: column; } }
 @media (max-width: 1023px) {
-  .pilot .sidebar { display: none; }
+  .theme .sidebar { display: none; }
   .mobileNav { display: block; background: var(--tmj-navy); color: white; }
   .mobileNav summary { min-height: 52px; display: flex; gap: 9px; align-items: center; padding: 10px 14px; font-weight: 800; cursor: pointer; }
   .mobileNav nav { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; padding: 0 14px 12px; }
@@ -116,4 +116,20 @@
 @media (min-width: 1180px) {
   .rideFilters { grid-template-columns: minmax(160px,2fr) repeat(4,minmax(100px,1fr)); }
   .rideFilterActions { grid-column: 1 / -1; justify-content: flex-end; }
+}
+
+.page > *, .page :where(section, article, form, :global(.grid), :global(.overflow-x-auto)) { min-width: 0; }
+.page :where(p, dd, td, th) { overflow-wrap: anywhere; }
+.page [role="dialog"] { max-width: 100%; }
+.page :where(input:not([type="checkbox"]):not([type="radio"]), select, textarea) { max-width: 100%; min-width: 0; }
+.page :where(input, select, textarea):disabled { opacity: .7; }
+.loginCard { width: 100%; max-width: 440px; padding: clamp(16px,5vw,32px); border-radius: 16px; background: var(--tmj-white); border: 1px solid var(--tmj-border); box-shadow: 0 12px 32px #13223814; }
+.loginBrand { background: var(--tmj-navy); color: white; padding: 16px clamp(16px,5vw,36px); display:flex; align-items:center; gap: 12px; }
+.loginBrand img { display: block; border-radius: 8px; }
+.loginBrand p { color: #b8c7da; font-size: 12px; }
+@media (max-width: 680px) {
+  .page :where(:global(.overflow-x-auto)) { scrollbar-width: auto; }
+  .headerActions { gap: 8px; }
+  .headerInner > div:first-child { flex-basis: 100%; }
+  .header .profile { overflow-wrap: anywhere; }
 }

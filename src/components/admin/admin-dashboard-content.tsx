@@ -1,5 +1,6 @@
 "use client";
 
+import styles from "./admin-design.module.css";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
@@ -19,10 +20,10 @@ import {
 type DashboardPeriod = "monthly" | "biweekly" | "weekly";
 
 const toneClassByStat = {
-  pink: "bg-[#3a1224] text-[#d63384]",
-  blue: "bg-[#152642] text-[#4f8df7]",
-  purple: "bg-[#2c183f] text-[#9b5cf6]",
-  amber: "bg-[#37280f] text-[#f3af23]"
+  pink: "bg-[#fce9f2] text-[#a9105c]",
+  blue: "bg-[#eef3f8] text-[#264c79]",
+  purple: "bg-[#f1eafb] text-[#613597]",
+  amber: "bg-[#fff0d5] text-[#85530d]"
 } as const;
 
 function buildChartPath(values: number[]) {
@@ -123,7 +124,7 @@ function ApprovalActions({
         aria-label="Aprovar pendência"
         title="Aprovar pendência"
         disabled={busy}
-        className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#03271c] text-[#0bd38a] transition hover:brightness-110 disabled:opacity-50"
+        className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#e7f4ec] text-[#19613b] transition hover:brightness-110 disabled:opacity-50"
       >
         <MaterialIcon name="check" className="h-6 w-6" />
       </button>
@@ -132,7 +133,7 @@ function ApprovalActions({
         aria-label="Rejeitar pendência"
         title="Rejeitar pendência"
         disabled={busy}
-        className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#2c1013] text-[#ff5a63] transition hover:brightness-110 disabled:opacity-50"
+        className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#feeeee] text-[#922637] transition hover:brightness-110 disabled:opacity-50"
       >
         <MaterialIcon name="close" className="h-6 w-6" />
       </button>
@@ -248,16 +249,16 @@ export function AdminDashboardContent() {
   ];
 
   return (
-    <div className="space-y-6">
+    <div className={styles.page}>
       <div className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
         <div>
-          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[#cf2f7d]">
+          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[color:var(--tmj-action)]">
             Visão geral
           </p>
-          <h1 className="mt-2 text-3xl font-bold tracking-[-0.04em] text-white">
+          <h1 className="mt-2 text-3xl font-bold tracking-[-0.04em] text-[color:var(--tmj-navy)]">
             Acompanhe sua operação
           </h1>
-          <p className="mt-2 max-w-2xl text-[15px] text-[#8ea0bd]">
+          <p className="mt-2 max-w-2xl text-[15px] text-[color:var(--tmj-muted)]">
             Veja o que precisa de atenção e acesse rapidamente as principais áreas da plataforma.
           </p>
         </div>
@@ -265,21 +266,21 @@ export function AdminDashboardContent() {
         <div className="flex flex-wrap items-center gap-3">
           <Link
             href="/admin/produtos"
-            className="inline-flex items-center gap-2 rounded-xl border border-white/12 px-4 py-3 text-sm font-semibold text-[#dfe5ef] transition hover:border-[#cf2f7d]/50 hover:bg-white/5"
+            className="inline-flex items-center gap-2 rounded-xl border border-[color:var(--tmj-border)] px-4 py-3 text-sm font-semibold text-[color:var(--tmj-muted)] transition hover:border-[#cf2f7d]/50 hover:bg-[#eef3f8]"
           >
             <MaterialIcon name="local_taxi" className="h-5 w-5" />
             Tipos de viagem
           </Link>
           <Link
             href="/admin/tarifas"
-            className="inline-flex items-center gap-2 rounded-xl border border-white/12 px-4 py-3 text-sm font-semibold text-[#dfe5ef] transition hover:border-[#cf2f7d]/50 hover:bg-white/5"
+            className="inline-flex items-center gap-2 rounded-xl border border-[color:var(--tmj-border)] px-4 py-3 text-sm font-semibold text-[color:var(--tmj-muted)] transition hover:border-[#cf2f7d]/50 hover:bg-[#eef3f8]"
           >
             <MaterialIcon name="payments" className="h-5 w-5" />
             Tarifas
           </Link>
           <Link
             href="/admin/documentos"
-            className="inline-flex items-center gap-2 rounded-xl border border-white/12 px-4 py-3 text-sm font-semibold text-[#dfe5ef] transition hover:border-[#cf2f7d]/50 hover:bg-white/5"
+            className="inline-flex items-center gap-2 rounded-xl border border-[color:var(--tmj-border)] px-4 py-3 text-sm font-semibold text-[color:var(--tmj-muted)] transition hover:border-[#cf2f7d]/50 hover:bg-[#eef3f8]"
           >
             <MaterialIcon name="fact_check" className="h-5 w-5" />
             Aprovações
@@ -288,7 +289,7 @@ export function AdminDashboardContent() {
             type="button"
             onClick={() => refresh()}
             disabled={isLoading}
-            className="inline-flex items-center gap-2 rounded-xl bg-[#cf2f7d] px-4 py-3 text-sm font-semibold text-white transition hover:brightness-110 disabled:cursor-wait disabled:opacity-60"
+            className="inline-flex items-center gap-2 rounded-xl bg-[var(--tmj-action)] px-4 py-3 text-sm font-semibold text-white transition hover:brightness-110 disabled:cursor-wait disabled:opacity-60"
           >
             <MaterialIcon name="refresh" className="h-5 w-5" />
             {isLoading ? "Atualizando..." : "Atualizar dados"}
@@ -296,8 +297,8 @@ export function AdminDashboardContent() {
         </div>
       </div>
 
-      <div className="flex justify-start">
-        <div className="flex rounded-xl border border-white/10 bg-[#131313] p-1">
+      <div className="flex min-w-0 justify-start">
+        <div className="flex flex-wrap rounded-xl border border-[color:var(--tmj-border)] bg-[#eef3f8] p-1">
           {dashboardPeriods.map((label, index) => {
             const periodValue =
               index === 0 ? "monthly" : index === 1 ? "biweekly" : "weekly";
@@ -308,8 +309,8 @@ export function AdminDashboardContent() {
                 onClick={() => setSelectedPeriod(periodValue)}
                 className={`rounded-lg px-5 py-2 text-[15px] font-semibold transition ${
                   periodValue === selectedPeriod
-                    ? "bg-[#cf2f7d] text-white shadow-[0_0_0_1px_rgba(255,255,255,0.08)]"
-                    : "text-[#aeb7c8] hover:text-white"
+                    ? "bg-[var(--tmj-action)] text-white shadow-[0_0_0_1px_rgba(255,255,255,0.08)]"
+                    : "text-[color:var(--tmj-muted)] hover:text-[color:var(--tmj-navy)]"
                 }`}
               >
                 {label}
@@ -324,7 +325,7 @@ export function AdminDashboardContent() {
           <Link
             key={stat.title}
             href={statLinks[index]}
-            className="rounded-[20px] border border-white/12 bg-[#111111] p-6 shadow-[0_24px_48px_rgba(0,0,0,0.18)]"
+            className="rounded-xl border border-[color:var(--tmj-border)] bg-white p-6 shadow-sm"
           >
             <div className="mb-7 flex items-start justify-between">
               <div
@@ -335,7 +336,7 @@ export function AdminDashboardContent() {
                 <MaterialIcon name={stat.icon} className="h-6 w-6" />
               </div>
               {stat.badge ? (
-                <span className="text-[13px] font-medium text-[#9ba7bd]">
+                <span className="text-[13px] font-medium text-[color:var(--tmj-muted)]">
                   {index === 0
                     ? `${Math.round(data?.trends.revenueGrowthPercent || 0)}%`
                     : stat.badge}
@@ -344,11 +345,11 @@ export function AdminDashboardContent() {
             </div>
 
             <div>
-              <p className="text-[16px] text-[#b7c1d4]">{stat.title}</p>
-              <h2 className="mt-2 text-[24px] font-bold tracking-[-0.03em] text-white">
+              <p className="text-[16px] text-[color:var(--tmj-muted)]">{stat.title}</p>
+              <h2 className="mt-2 text-[24px] font-bold tracking-[-0.03em] text-[color:var(--tmj-navy)]">
                 {isLoading ? "--" : statValues[index]}
               </h2>
-              <p className="mt-2 text-xs text-[#71809a]">
+              <p className="mt-2 text-xs text-[color:var(--tmj-muted)]">
                 {index === 0
                   ? "No período selecionado"
                   : index === 1
@@ -363,27 +364,27 @@ export function AdminDashboardContent() {
       </section>
 
       {error ? (
-        <div className="rounded-2xl border border-red-500/20 bg-red-500/10 px-5 py-4 text-sm text-red-100">
+        <div className="rounded-2xl border border-red-500/20 bg-red-500/10 px-5 py-4 text-sm text-red-800">
           {error}
         </div>
       ) : null}
 
-      <section className="rounded-[20px] border border-white/12 bg-[#111111] p-6">
+      <section className="rounded-xl border border-[color:var(--tmj-border)] bg-white p-6">
         <div className="flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
           <div>
-            <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#cf2f7d]">
+            <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[color:var(--tmj-action)]">
               Central de operação
             </p>
-            <h2 className="mt-2 text-[20px] font-bold text-white">
+            <h2 className="mt-2 text-[20px] font-bold text-[color:var(--tmj-navy)]">
               O que precisa de atenção?
             </h2>
-            <p className="mt-1 max-w-2xl text-[13px] text-[#7c8aa3]">
+            <p className="mt-1 max-w-2xl text-[13px] text-[color:var(--tmj-muted)]">
               Acesse diretamente as filas e áreas usadas no atendimento diário.
             </p>
           </div>
           <Link
             href="/admin/auditoria"
-            className="inline-flex items-center gap-2 text-sm font-semibold text-[#cf2f7d] hover:text-[#ee73ad]"
+            className="inline-flex items-center gap-2 text-sm font-semibold text-[color:var(--tmj-action)] hover:text-[#a9105c]"
           >
             Ver histórico administrativo
             <MaterialIcon name="arrow_forward" className="h-4 w-4" />
@@ -395,19 +396,19 @@ export function AdminDashboardContent() {
             <Link
               key={queue.title}
               href={queue.href}
-              className="group flex min-h-[112px] items-start gap-4 rounded-2xl border border-white/10 bg-black p-4 transition hover:border-[#cf2f7d]/50 hover:bg-white/[0.03]"
+              className="group flex min-h-[112px] items-start gap-4 rounded-2xl border border-[color:var(--tmj-border)] bg-[var(--tmj-bg)] p-4 transition hover:border-[#cf2f7d]/50 hover:bg-[#eef3f8]"
             >
               <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${toneClassByStat[queue.tone]}`}>
                 <MaterialIcon name={queue.icon} className="h-5 w-5" />
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-3">
-                  <h3 className="font-semibold text-white">{queue.title}</h3>
-                  <MaterialIcon name="arrow_forward" className="h-4 w-4 text-[#708099] transition group-hover:text-[#cf2f7d]" />
+                  <h3 className="font-semibold text-[color:var(--tmj-navy)]">{queue.title}</h3>
+                  <MaterialIcon name="arrow_forward" className="h-4 w-4 text-[color:var(--tmj-muted)] transition group-hover:text-[color:var(--tmj-action)]" />
                 </div>
-                <p className="mt-1 text-xs leading-5 text-[#8ea0bd]">{queue.description}</p>
+                <p className="mt-1 text-xs leading-5 text-[color:var(--tmj-muted)]">{queue.description}</p>
                 {queue.countKey === "pendingApprovals" ? (
-                  <p className="mt-2 text-xs font-semibold text-[#f3af23]">
+                  <p className="mt-2 text-xs font-semibold text-[#85530d]">
                     {isLoading ? "--" : `${data?.stats.pendingApprovals || 0} pendência(s)`}
                   </p>
                 ) : null}
@@ -417,12 +418,12 @@ export function AdminDashboardContent() {
         </div>
       </section>
 
-      <section className="rounded-[20px] border border-white/12 bg-[#111111] p-6">
+      <section className="rounded-xl border border-[color:var(--tmj-border)] bg-white p-6">
         <div className="mb-6">
-          <h2 className="text-[18px] font-bold text-white">
+          <h2 className="text-[18px] font-bold text-[color:var(--tmj-navy)]">
             Crescimento de Receita
           </h2>
-          <p className="mt-1 text-[13px] text-[#7c8aa3]">
+          <p className="mt-1 text-[13px] text-[color:var(--tmj-muted)]">
             Monitoramento de desempenho semanal
           </p>
         </div>
@@ -430,15 +431,15 @@ export function AdminDashboardContent() {
         <div className="overflow-hidden rounded-[16px]">
             <svg
             viewBox="0 0 1000 360"
-            className="h-[360px] w-full"
+            className="h-[200px] w-full sm:h-[320px]"
             preserveAspectRatio="none"
               role="img"
               aria-label="Gráfico de crescimento de receita por período"
           >
             <defs>
               <linearGradient id="revenueArea" x1="0" x2="0" y1="0" y2="1">
-                <stop offset="0%" stopColor="#cf2f7d" stopOpacity="0.28" />
-                <stop offset="100%" stopColor="#cf2f7d" stopOpacity="0.02" />
+                <stop offset="0%" stopColor="#c4146b" stopOpacity="0.28" />
+                <stop offset="100%" stopColor="#c4146b" stopOpacity="0.02" />
               </linearGradient>
             </defs>
 
@@ -449,7 +450,7 @@ export function AdminDashboardContent() {
                 x2="1000"
                 y1={line - 20}
                 y2={line - 20}
-                stroke="#41506b"
+                stroke="#dce3eb"
                 strokeDasharray="5 6"
                 opacity="0.9"
               />
@@ -459,7 +460,7 @@ export function AdminDashboardContent() {
             <path
               d={buildChartPath(revenueValues)}
               fill="none"
-              stroke="#cf2f7d"
+              stroke="#c4146b"
               strokeWidth="5"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -469,7 +470,7 @@ export function AdminDashboardContent() {
               const maxValue = Math.max(...revenueValues, 1);
               const y = 20 + 280 * (1 - point.value / maxValue);
               return (
-                <circle key={`${point.label}-${index}`} cx={x} cy={y} r="7" fill="#cf2f7d">
+                <circle key={`${point.label}-${index}`} cx={x} cy={y} r="7" fill="#c4146b">
                   <title>{`${point.label}: ${formatCurrency(point.value)}`}</title>
                 </circle>
               );
@@ -477,7 +478,7 @@ export function AdminDashboardContent() {
           </svg>
         </div>
 
-        <div className="mt-2 grid grid-cols-7 px-2 text-[13px] text-[#7c8aa3]">
+        <div className="mt-2 grid grid-flow-col auto-cols-fr gap-1 px-2 text-[10px] sm:text-[13px] text-[color:var(--tmj-muted)]">
           {revenueSeries.map((point) => (
             <span key={point.label}>{point.label}</span>
           ))}
@@ -485,12 +486,12 @@ export function AdminDashboardContent() {
       </section>
 
       <section className="grid gap-6 xl:grid-cols-2">
-        <article className="overflow-hidden rounded-[20px] border border-white/12 bg-[#111111]">
-          <div className="flex items-center justify-between border-b border-white/10 px-6 py-5">
-            <h2 className="text-[18px] font-bold text-white">
+        <article className="overflow-hidden rounded-xl border border-[color:var(--tmj-border)] bg-white">
+          <div className="flex items-center justify-between border-b border-[color:var(--tmj-border)] px-6 py-5">
+            <h2 className="text-[18px] font-bold text-[color:var(--tmj-navy)]">
               Motoristas Pendentes
             </h2>
-            <Link href="/admin/documentos" className="text-sm font-medium text-[#cf2f7d]">
+            <Link href="/admin/documentos" className="text-sm font-medium text-[color:var(--tmj-action)]">
               Ver fila
             </Link>
           </div>
@@ -499,19 +500,19 @@ export function AdminDashboardContent() {
             {(data?.pendingDrivers || []).map((driver) => (
               <div
                 key={driver.id}
-                className="flex items-center justify-between gap-4 rounded-[18px] border border-white/10 bg-black px-4 py-4"
+                className="flex items-center justify-between gap-4 rounded-[18px] border border-[color:var(--tmj-border)] bg-[var(--tmj-bg)] px-4 py-4"
               >
                 <div className="flex items-center gap-5">
-                  <div className="h-12 w-12 rounded-full bg-[#1f2d4b]" />
+                  <div className="h-12 w-12 rounded-full bg-[#eef3f8]" />
                   <div>
-                    <h3 className="text-[16px] font-semibold text-white">
+                    <h3 className="text-[16px] font-semibold text-[color:var(--tmj-navy)]">
                       {driver.name}
                     </h3>
                     <div className="mt-1.5 flex flex-wrap gap-2">
                       {driver.documents.map((document) => (
                         <span
                           key={document}
-                          className="rounded-lg bg-[#3c1228] px-2.5 py-1 text-[12px] text-[#d95b9a]"
+                          className="rounded-lg bg-[#fce9f2] px-2.5 py-1 text-[12px] text-[#a9105c]"
                         >
                           {document}
                         </span>
@@ -528,19 +529,19 @@ export function AdminDashboardContent() {
               </div>
             ))}
             {!isLoading && !(data?.pendingDrivers || []).length ? (
-              <div className="rounded-[18px] border border-white/10 bg-black px-5 py-8 text-center text-[14px] text-[#7c8aa3]">
+              <div className="rounded-[18px] border border-[color:var(--tmj-border)] bg-[var(--tmj-bg)] px-5 py-8 text-center text-[14px] text-[color:var(--tmj-muted)]">
                 Nenhum documento pendente no momento.
               </div>
             ) : null}
           </div>
         </article>
 
-        <article className="overflow-hidden rounded-[20px] border border-white/12 bg-[#111111]">
-          <div className="flex items-center justify-between border-b border-white/10 px-6 py-5">
-            <h2 className="text-[18px] font-bold text-white">
+        <article className="overflow-hidden rounded-xl border border-[color:var(--tmj-border)] bg-white">
+          <div className="flex items-center justify-between border-b border-[color:var(--tmj-border)] px-6 py-5">
+            <h2 className="text-[18px] font-bold text-[color:var(--tmj-navy)]">
               Veiculos Pendentes
             </h2>
-            <Link href="/admin/veiculos" className="text-sm font-medium text-[#cf2f7d]">
+            <Link href="/admin/veiculos" className="text-sm font-medium text-[color:var(--tmj-action)]">
               Ver fila
             </Link>
           </div>
@@ -549,17 +550,17 @@ export function AdminDashboardContent() {
             {(data?.pendingVehicles || []).map((vehicle) => (
               <div
                 key={vehicle.id}
-                className="flex items-center justify-between gap-4 rounded-[18px] border border-white/10 bg-black px-4 py-4"
+                className="flex items-center justify-between gap-4 rounded-[18px] border border-[color:var(--tmj-border)] bg-[var(--tmj-bg)] px-4 py-4"
               >
                 <div className="flex items-center gap-5">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#24344f] text-[#91a4c4]">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#eef3f8] text-[#264c79]">
                     <MaterialIcon name="directions_car" className="h-6 w-6" />
                   </div>
                   <div>
-                    <h3 className="text-[16px] font-semibold text-white">
+                    <h3 className="text-[16px] font-semibold text-[color:var(--tmj-navy)]">
                       {vehicle.name}
                     </h3>
-                    <p className="mt-1 text-[13px] text-[#7c8aa3]">
+                    <p className="mt-1 text-[13px] text-[color:var(--tmj-muted)]">
                       {vehicle.details}
                     </p>
                   </div>
@@ -573,7 +574,7 @@ export function AdminDashboardContent() {
               </div>
             ))}
             {!isLoading && !(data?.pendingVehicles || []).length ? (
-              <div className="rounded-[18px] border border-white/10 bg-black px-5 py-8 text-center text-[14px] text-[#7c8aa3]">
+              <div className="rounded-[18px] border border-[color:var(--tmj-border)] bg-[var(--tmj-bg)] px-5 py-8 text-center text-[14px] text-[color:var(--tmj-muted)]">
                 Nenhum veiculo pendente no momento.
               </div>
             ) : null}

@@ -63,7 +63,7 @@ function toDraft(settings: AdminPaymentSettings): PaymentSettingsDraft {
 
 function InputLabel({ children }: { children: React.ReactNode }) {
   return (
-    <span className="mb-2 block text-[12px] font-medium uppercase tracking-[0.08em] text-[#9aa8c1]">
+    <span className="mb-2 block text-[12px] font-medium uppercase tracking-[0.08em] text-[color:var(--tmj-muted)]">
       {children}
     </span>
   );
@@ -285,59 +285,59 @@ const [draft, setDraft] = useState<PaymentSettingsDraft>({
     >
       {error ? <AdminErrorState message={error} /> : null}
       {successMessage ? (
-        <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/10 px-5 py-4 text-sm text-emerald-100">
+        <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/10 px-5 py-4 text-sm text-emerald-800">
           {successMessage}
         </div>
       ) : null}
       {loading ? <AdminLoadingState label="Carregando pagamentos..." /> : null}
 
       {!loading ? (
-        <div className="grid gap-5 md:grid-cols-4">
-          <div className="rounded-2xl border border-white/10 bg-[#111111] p-6">
-            <div className="text-sm uppercase tracking-[0.18em] text-[#8ea0bd]">
+        <div className="grid grid-cols-2 gap-2 md:grid-cols-4 md:gap-4">
+          <div className="rounded-2xl border border-[color:var(--tmj-border)] bg-white p-3 md:p-5">
+            <div className="text-xs uppercase tracking-[0.18em] text-[color:var(--tmj-muted)]">
               Registros
             </div>
-            <div className="mt-3 text-4xl font-bold text-white">{payments.length}</div>
+            <div className="mt-2 break-words text-[clamp(1.05rem,3vw,2rem)] tabular-nums font-bold text-[color:var(--tmj-navy)]">{payments.length}</div>
           </div>
-          <div className="rounded-2xl border border-white/10 bg-[#111111] p-6">
-            <div className="text-sm uppercase tracking-[0.18em] text-[#8ea0bd]">
+          <div className="rounded-2xl border border-[color:var(--tmj-border)] bg-white p-3 md:p-5">
+            <div className="text-xs uppercase tracking-[0.18em] text-[color:var(--tmj-muted)]">
               Total movimentado
             </div>
-            <div className="mt-3 text-4xl font-bold text-white">
+            <div className="mt-2 break-words text-[clamp(1.05rem,3vw,2rem)] tabular-nums font-bold text-[color:var(--tmj-navy)]">
               {formatCurrency(totalAmount)}
             </div>
           </div>
-          <div className="rounded-2xl border border-white/10 bg-[#111111] p-6">
-            <div className="text-sm uppercase tracking-[0.18em] text-[#8ea0bd]">
+          <div className="rounded-2xl border border-[color:var(--tmj-border)] bg-white p-3 md:p-5">
+            <div className="text-xs uppercase tracking-[0.18em] text-[color:var(--tmj-muted)]">
               SMS no mês
             </div>
-            <div className="mt-3 text-4xl font-bold text-white">
+            <div className="mt-2 break-words text-[clamp(1.05rem,3vw,2rem)] tabular-nums font-bold text-[color:var(--tmj-navy)]">
               {smsUsage?.totalMessages || 0}
             </div>
           </div>
-          <div className="rounded-2xl border border-red-500/20 bg-red-500/5 p-6">
-            <div className="text-sm uppercase tracking-[0.18em] text-[#ff9ca7]">
+          <div className="rounded-2xl border border-red-500/20 bg-red-500/5 p-3 md:p-5">
+            <div className="text-xs uppercase tracking-[0.18em] text-[#922637]">
               Falhas Pix
             </div>
-            <div className="mt-3 text-4xl font-bold text-white">{pixFailures.length}</div>
-            <p className="mt-2 text-xs text-[#ffb0b8]">Nas últimas transações carregadas</p>
+            <div className="mt-2 break-words text-[clamp(1.05rem,3vw,2rem)] tabular-nums font-bold text-[color:var(--tmj-navy)]">{pixFailures.length}</div>
+            <p className="mt-2 text-xs text-[#922637]">Nas últimas transações carregadas</p>
           </div>
         </div>
       ) : null}
 
       {!loading ? (
-        <div className="grid gap-5 xl:grid-cols-[1.1fr_0.9fr]">
-          <section className="rounded-[24px] border border-white/10 bg-[#111111] p-6">
+        <div className="grid gap-5 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
+          <section className="rounded-xl border border-[color:var(--tmj-border)] bg-white p-6">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <h2 className="text-[20px] font-semibold text-white">
+                <h2 className="text-[20px] font-semibold text-[color:var(--tmj-navy)]">
                   Configuração de meios de pagamento
                 </h2>
-                <p className="mt-1 text-[14px] text-[#8ea0bd]">
+                <p className="mt-1 text-[14px] text-[color:var(--tmj-muted)]">
                   Habilite PIX, cartão e dinheiro e defina a política efetiva por escopo.
                 </p>
               </div>
-              <div className="rounded-xl bg-[#13253c] px-3 py-2 text-[12px] text-[#8fb4f2]">
+              <div className="rounded-xl bg-[#eef3f8] px-3 py-2 text-[12px] text-[#264c79]">
                 {paymentSettings?.isInherited
                   ? `Herdado de ${scopeLabels[paymentSettings.sourceScopeType || "GLOBAL"]}`
                   : "Escopo proprio"}
@@ -352,7 +352,7 @@ const [draft, setDraft] = useState<PaymentSettingsDraft>({
                   onChange={(event) =>
                     handleScopeChange(event.target.value as PaymentScopeType, "")
                   }
-                  className="w-full rounded-xl border border-white/10 bg-black px-3.5 py-3 text-[14px] text-white outline-none"
+                  className="w-full rounded-xl border border-[color:var(--tmj-border)] bg-[var(--tmj-bg)] px-3.5 py-3 text-[14px] text-[color:var(--tmj-navy)] outline-none"
                 >
                   {(["GLOBAL", "CITY", "PRODUCT", "OPERATION"] as PaymentScopeType[]).map(
                     (scope) => (
@@ -371,7 +371,7 @@ const [draft, setDraft] = useState<PaymentSettingsDraft>({
                   onChange={(event) =>
                     setDraft((current) => ({ ...current, provider: event.target.value }))
                   }
-                  className="w-full rounded-xl border border-white/10 bg-black px-3.5 py-3 text-[14px] text-white outline-none"
+                  className="w-full rounded-xl border border-[color:var(--tmj-border)] bg-[var(--tmj-bg)] px-3.5 py-3 text-[14px] text-[color:var(--tmj-navy)] outline-none"
                 >
                   <option value="asaas">Asaas</option>
                 </select>
@@ -385,7 +385,7 @@ const [draft, setDraft] = useState<PaymentSettingsDraft>({
                     onChange={(event) =>
                       setDraft((current) => ({ ...current, scopeId: event.target.value }))
                     }
-                    className="w-full rounded-xl border border-white/10 bg-black px-3.5 py-3 text-[14px] text-white outline-none"
+                    className="w-full rounded-xl border border-[color:var(--tmj-border)] bg-[var(--tmj-bg)] px-3.5 py-3 text-[14px] text-[color:var(--tmj-navy)] outline-none"
                   >
                     <option value="">Selecione um produto</option>
                     {products.map((product) => (
@@ -408,7 +408,7 @@ const [draft, setDraft] = useState<PaymentSettingsDraft>({
                     onChange={(event) =>
                       setDraft((current) => ({ ...current, scopeId: event.target.value }))
                     }
-                    className="w-full rounded-xl border border-white/10 bg-black px-3.5 py-3 text-[14px] text-white outline-none"
+                    className="w-full rounded-xl border border-[color:var(--tmj-border)] bg-[var(--tmj-bg)] px-3.5 py-3 text-[14px] text-[color:var(--tmj-navy)] outline-none"
                     placeholder="Informe o identificador do escopo"
                   />
                 </label>
@@ -416,32 +416,32 @@ const [draft, setDraft] = useState<PaymentSettingsDraft>({
             </div>
 
             <div className="mt-6 grid gap-4 md:grid-cols-2">
-              <div className="rounded-2xl border border-white/10 bg-black p-4">
-                <p className="text-[12px] uppercase tracking-[0.1em] text-[#8ea0bd]">
+              <div className="rounded-2xl border border-[color:var(--tmj-border)] bg-[var(--tmj-bg)] p-4">
+                <p className="text-[12px] uppercase tracking-[0.1em] text-[color:var(--tmj-muted)]">
                   Meios habilitados
                 </p>
                 <div className="mt-4 space-y-3">
                 {(["PIX", "CREDIT_CARD", "CASH"] as PaymentMethod[]).map((method) => (
                   <label
                     key={method}
-                    className="flex items-center justify-between rounded-xl border border-white/10 px-4 py-3"
+                    className="flex items-center justify-between rounded-xl border border-[color:var(--tmj-border)] px-4 py-3"
                   >
-                    <span className="text-[14px] text-white">
+                    <span className="text-[14px] text-[color:var(--tmj-navy)]">
                       {method === "CASH" ? "DINHEIRO" : method}
                     </span>
                       <input
                         type="checkbox"
                         checked={draft.enabledMethods.includes(method)}
                         onChange={() => toggleMethod(method)}
-                        className="h-5 w-5 rounded border-white/20 bg-black accent-[#cf2f7d]"
+                        className="h-5 w-5 rounded border-[color:var(--tmj-border)] bg-[var(--tmj-bg)] accent-[#cf2f7d]"
                       />
                     </label>
                   ))}
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-white/10 bg-black p-4">
-                <p className="text-[12px] uppercase tracking-[0.1em] text-[#8ea0bd]">
+              <div className="rounded-2xl border border-[color:var(--tmj-border)] bg-[var(--tmj-bg)] p-4">
+                <p className="text-[12px] uppercase tracking-[0.1em] text-[color:var(--tmj-muted)]">
                   Política
                 </p>
                 <div className="mt-4 space-y-4">
@@ -455,7 +455,7 @@ const [draft, setDraft] = useState<PaymentSettingsDraft>({
                           defaultMethod: event.target.value as PaymentMethod
                         }))
                       }
-                      className="w-full rounded-xl border border-white/10 bg-[#111111] px-3.5 py-3 text-[14px] text-white outline-none"
+                      className="w-full rounded-xl border border-[color:var(--tmj-border)] bg-white px-3.5 py-3 text-[14px] text-[color:var(--tmj-navy)] outline-none"
                     >
                       {draft.enabledMethods.map((method) => (
                         <option key={method} value={method}>
@@ -465,10 +465,10 @@ const [draft, setDraft] = useState<PaymentSettingsDraft>({
                     </select>
                   </label>
 
-                  <label className="flex items-center justify-between rounded-xl border border-white/10 px-4 py-3">
+                  <label className="flex items-center justify-between rounded-xl border border-[color:var(--tmj-border)] px-4 py-3">
                     <div>
-                      <p className="text-[14px] text-white">Permitir cartão salvo</p>
-                      <p className="mt-1 text-[12px] text-[#8ea0bd]">
+                      <p className="text-[14px] text-[color:var(--tmj-navy)]">Permitir cartão salvo</p>
+                      <p className="mt-1 text-[12px] text-[color:var(--tmj-muted)]">
                         Exige CREDIT_CARD habilitado no escopo.
                       </p>
                     </div>
@@ -482,23 +482,23 @@ const [draft, setDraft] = useState<PaymentSettingsDraft>({
                           allowSavedCard: event.target.checked
                         }))
                       }
-                      className="h-5 w-5 rounded border-white/20 bg-black accent-[#cf2f7d] disabled:opacity-40"
+                      className="h-5 w-5 rounded border-[color:var(--tmj-border)] bg-[var(--tmj-bg)] accent-[#cf2f7d] disabled:opacity-40"
                     />
                   </label>
                 </div>
               </div>
             </div>
 
-            <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/10 bg-black px-4 py-4">
-              <div className="text-[13px] text-[#8ea0bd]">
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[color:var(--tmj-border)] bg-[var(--tmj-bg)] px-4 py-4">
+              <div className="text-[13px] text-[color:var(--tmj-muted)]">
                 Ultima alteracao:{" "}
-                <span className="text-white">
+                <span className="text-[color:var(--tmj-navy)]">
                   {paymentSettings?.updatedAt
                     ? new Date(paymentSettings.updatedAt).toLocaleString("pt-BR")
                     : "sem registro"}
                 </span>
                 {" • "}
-                <span className="text-white">
+                <span className="text-[color:var(--tmj-navy)]">
                   {paymentSettings?.updatedBy?.name || "Sistema"}
                 </span>
               </div>
@@ -508,7 +508,7 @@ const [draft, setDraft] = useState<PaymentSettingsDraft>({
                     type="button"
                     onClick={() => handleScopeChange(draft.scopeType, draft.scopeId)}
                     disabled={!draft.scopeId || saving}
-                    className="rounded-xl border border-white/10 px-4 py-3 text-sm font-semibold text-white disabled:opacity-50"
+                    className="rounded-xl border border-[color:var(--tmj-border)] px-4 py-3 text-sm font-semibold text-[color:var(--tmj-navy)] disabled:opacity-50"
                   >
                     Carregar escopo
                   </button>
@@ -517,7 +517,7 @@ const [draft, setDraft] = useState<PaymentSettingsDraft>({
                   type="button"
                   onClick={handleSave}
                   disabled={saving}
-                  className="rounded-xl bg-[#cf2f7d] px-5 py-3 text-sm font-semibold text-white disabled:opacity-50"
+                  className="rounded-xl bg-[var(--tmj-action)] px-5 py-3 text-sm font-semibold text-white disabled:opacity-50"
                 >
                   {saving ? "Salvando..." : "Salvar configuração"}
                 </button>
@@ -525,9 +525,9 @@ const [draft, setDraft] = useState<PaymentSettingsDraft>({
             </div>
           </section>
 
-          <section className="rounded-[24px] border border-white/10 bg-[#111111] p-6">
-            <h2 className="text-[20px] font-semibold text-white">Overrides por escopo</h2>
-            <p className="mt-1 text-[14px] text-[#8ea0bd]">
+          <section className="rounded-xl border border-[color:var(--tmj-border)] bg-white p-6">
+            <h2 className="text-[20px] font-semibold text-[color:var(--tmj-navy)]">Overrides por escopo</h2>
+            <p className="mt-1 text-[14px] text-[color:var(--tmj-muted)]">
               Lista das configurações específicas que sobrescrevem a regra global.
             </p>
 
@@ -536,14 +536,14 @@ const [draft, setDraft] = useState<PaymentSettingsDraft>({
                 settingsList.map((item) => (
                   <div
                     key={`${item.id}-${item.scopeType}`}
-                    className="rounded-2xl border border-white/10 bg-black p-4"
+                    className="rounded-2xl border border-[color:var(--tmj-border)] bg-[var(--tmj-bg)] p-4"
                   >
                     <div className="flex items-start justify-between gap-4">
                       <div>
-                        <p className="text-[14px] font-semibold text-white">
+                        <p className="text-[14px] font-semibold text-[color:var(--tmj-navy)]">
                           {scopeLabels[item.scopeType]}
                         </p>
-                        <p className="mt-1 text-[12px] text-[#8ea0bd]">
+                        <p className="mt-1 text-[12px] text-[color:var(--tmj-muted)]">
                           {item.scopeId || "regra global"} • {item.enabledMethods.join(" + ")}
                         </p>
                       </div>
@@ -551,7 +551,7 @@ const [draft, setDraft] = useState<PaymentSettingsDraft>({
                         <button
                           type="button"
                           onClick={() => handleScopeChange(item.scopeType, item.scopeId || "")}
-                          className="rounded-lg border border-white/10 px-3 py-2 text-[12px] text-white"
+                          className="rounded-lg border border-[color:var(--tmj-border)] px-3 py-2 text-[12px] text-[color:var(--tmj-navy)]"
                         >
                           Abrir
                         </button>
@@ -560,7 +560,7 @@ const [draft, setDraft] = useState<PaymentSettingsDraft>({
                             type="button"
                             onClick={() => handleDelete(item.id as string, item.scopeType)}
                             disabled={saving}
-                            className="rounded-lg bg-[#2c1013] px-3 py-2 text-[12px] text-[#ff7b8a] disabled:opacity-50"
+                            className="rounded-lg bg-[#feeeee] px-3 py-2 text-[12px] text-[#922637] disabled:opacity-50"
                           >
                             Remover
                           </button>
@@ -578,16 +578,16 @@ const [draft, setDraft] = useState<PaymentSettingsDraft>({
       ) : null}
 
       {!loading && pixFailures.length ? (
-        <section className="overflow-hidden rounded-[24px] border border-red-500/20 bg-[#1a1012]">
+        <section className="overflow-hidden rounded-xl border border-red-500/20 bg-[#fff3f4]">
           <div className="border-b border-red-500/20 px-6 py-5">
-            <h2 className="text-[18px] font-semibold text-white">Falhas recentes de pagamento Pix</h2>
-            <p className="mt-1 text-sm text-[#ffb0b8]">
+            <h2 className="text-[18px] font-semibold text-[color:var(--tmj-navy)]">Falhas recentes de pagamento Pix</h2>
+            <p className="mt-1 text-sm text-[#922637]">
               Ocorrências registradas para investigação no CRM. A mensagem técnica do provedor permanece restrita aos dados operacionais.
             </p>
           </div>
-          <div className="overflow-x-auto">
+          <div role="region" aria-label="Tabela com rolagem horizontal" tabIndex={0} className="overflow-x-auto">
             <table className="min-w-[900px] w-full text-left">
-              <thead className="border-b border-red-500/20 text-[11px] uppercase tracking-[0.12em] text-[#ff9ca7]">
+              <thead className="border-b border-red-500/20 text-[11px] uppercase tracking-[0.12em] text-[#922637]">
                 <tr>
                   <th className="px-6 py-4 font-medium">Corrida / Passageiro</th>
                   <th className="px-6 py-4 font-medium">Valor</th>
@@ -599,19 +599,19 @@ const [draft, setDraft] = useState<PaymentSettingsDraft>({
               <tbody className="divide-y divide-red-500/10">
                 {pixFailures.map((payment) => (
                   <tr key={payment.id} className="hover:bg-red-500/[0.04]">
-                    <td className="px-6 py-4 text-sm text-white">
+                    <td className="px-6 py-4 text-sm text-[color:var(--tmj-navy)]">
                       <p>{payment.rideId || "Corrida não identificada"}</p>
-                      <p className="mt-1 text-xs text-[#ffb0b8]">{payment.passengerId || "Passageiro não identificado"}</p>
+                      <p className="mt-1 text-xs text-[#922637]">{payment.passengerId || "Passageiro não identificado"}</p>
                     </td>
-                    <td className="px-6 py-4 text-sm text-white">{formatCurrency(payment.amount)}</td>
-                    <td className="px-6 py-4 text-sm text-[#ffb0b8]">
+                    <td className="px-6 py-4 text-sm text-[color:var(--tmj-navy)]">{formatCurrency(payment.amount)}</td>
+                    <td className="px-6 py-4 text-sm text-[#922637]">
                       <p>{payment.failureCode || "PIX_PAYMENT_FAILED"}</p>
                       <p className="mt-1 text-xs">{payment.failureMessage || "Falha ao gerar pagamento Pix."}</p>
                     </td>
-                    <td className="px-6 py-4 text-xs text-[#ffb0b8]">
+                    <td className="px-6 py-4 text-xs text-[#922637]">
                       {payment.failureRetryable ? "Pode tentar novamente" : "Analisar ocorrência"}
                     </td>
-                    <td className="px-6 py-4 text-xs text-[#ffb0b8]">
+                    <td className="px-6 py-4 text-xs text-[#922637]">
                       {payment.failedAt || payment.createdAt
                         ? new Date(payment.failedAt || payment.createdAt || "").toLocaleString("pt-BR")
                         : "-"}
@@ -629,43 +629,43 @@ const [draft, setDraft] = useState<PaymentSettingsDraft>({
       ) : null}
 
       {!loading && payments.length ? (
-        <div className="grid gap-5 xl:grid-cols-[0.95fr_1.05fr]">
-          <div className="overflow-hidden rounded-[24px] border border-white/10 bg-[#111111]">
-            <div className="grid grid-cols-[1fr_0.7fr_0.8fr] gap-4 border-b border-white/10 px-6 py-4 text-sm uppercase tracking-[0.18em] text-[#8ea0bd]">
+        <div className="grid gap-5 xl:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
+          <div className="overflow-hidden rounded-xl border border-[color:var(--tmj-border)] bg-white">
+            <div className="grid grid-cols-[1fr_0.7fr_0.8fr] gap-4 border-b border-[color:var(--tmj-border)] px-6 py-4 text-sm uppercase tracking-[0.18em] text-[color:var(--tmj-muted)]">
               <span>Metodo</span>
               <span>Qtd.</span>
               <span>Total</span>
             </div>
-            <div className="divide-y divide-white/10">
+            <div className="divide-y divide-[color:var(--tmj-border)]">
               {paymentSummary.map(([method, values]) => (
                 <div
                   key={method}
                   className="grid grid-cols-[1fr_0.7fr_0.8fr] gap-4 px-6 py-5 text-[15px]"
                 >
-                  <span className="text-white">
+                  <span className="text-[color:var(--tmj-navy)]">
                     {method === "CASH" ? "DINHEIRO" : method}
                   </span>
-                  <span className="text-[#8ea0bd]">{values.count}</span>
-                  <span className="text-white">{formatCurrency(values.amount)}</span>
+                  <span className="text-[color:var(--tmj-muted)]">{values.count}</span>
+                  <span className="text-[color:var(--tmj-navy)]">{formatCurrency(values.amount)}</span>
                 </div>
               ))}
             </div>
           </div>
 
-          <div className="overflow-hidden rounded-[24px] border border-white/10 bg-[#111111]">
-            <div className="border-b border-white/10 px-6 py-4">
-              <h2 className="text-[16px] font-semibold text-white">Auditoria de pagamentos</h2>
+          <div className="overflow-hidden rounded-xl border border-[color:var(--tmj-border)] bg-white">
+            <div className="border-b border-[color:var(--tmj-border)] px-6 py-4">
+              <h2 className="text-[16px] font-semibold text-[color:var(--tmj-navy)]">Auditoria de pagamentos</h2>
             </div>
-            <div className="divide-y divide-white/10">
+            <div className="divide-y divide-[color:var(--tmj-border)]">
               {auditLogs.length ? (
                 auditLogs.map((log) => (
                   <div key={log.id} className="px-6 py-4 text-[13px]">
-                    <p className="font-medium text-white">{log.action}</p>
-                    <p className="mt-1 text-[#8ea0bd]">
+                    <p className="font-medium text-[color:var(--tmj-navy)]">{log.action}</p>
+                    <p className="mt-1 text-[color:var(--tmj-muted)]">
                       {scopeLabels[(log.scopeType || "GLOBAL") as PaymentScopeType]} •{" "}
                       {log.scopeId || "global"}
                     </p>
-                    <p className="mt-1 text-[#8ea0bd]">
+                    <p className="mt-1 text-[color:var(--tmj-muted)]">
                       {log.adminUser?.name || "Admin"} •{" "}
                       {log.createdAt
                         ? new Date(log.createdAt).toLocaleString("pt-BR")
@@ -674,7 +674,7 @@ const [draft, setDraft] = useState<PaymentSettingsDraft>({
                   </div>
                 ))
               ) : (
-                <div className="px-6 py-6 text-[14px] text-[#8ea0bd]">
+                <div className="px-6 py-6 text-[14px] text-[color:var(--tmj-muted)]">
                   Nenhum evento de auditoria encontrado.
                 </div>
               )}

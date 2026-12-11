@@ -48,6 +48,12 @@ export const adminNavigationItems = [
     group: "Oferta de transporte"
   },
   {
+    label: "Veículos",
+    href: "/admin/veiculos",
+    icon: "directions_car",
+    group: "Segurança e cadastros"
+  },
+  {
     label: "Aprovações",
     href: "/admin/documentos",
     icon: "fact_check",

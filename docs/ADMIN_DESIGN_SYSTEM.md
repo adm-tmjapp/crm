@@ -21,7 +21,18 @@ campos e uma navegação expansível. Os indicadores resumem apenas os registros
 carregados; não representam toda a base quando existe paginação da API.
 O atalho Revisar cadastros abre Aprovações. Bloquear, desbloquear e resetar
 continuam usando as operações existentes, estão disponíveis nos detalhes e
-pedem confirmação. Auth, endpoints, permissões e outras páginas mantêm o
+pedem confirmação. Auth, endpoints e permissões mantêm o
 comportamento anterior. A mesma paleta e navegação foram estendidas a Passageiros
 e Corridas. Os filtros de Passageiros se aplicam à lista carregada. Em Corridas,
 permanecem a busca e os filtros do servidor, paginação e exportação CSV.
+
+
+## Cobertura do portal
+
+- Dashboard, Motoristas, Passageiros, Corridas, Pagamentos e Saques.
+- Tarifas, Tipos de viagem, Aprovações, Veículos e Configurações.
+- Suporte, Segurança, Auditoria e Login.
+- Busca, notificações e mensagens usam as mesmas superfícies claras.
+- Menu recolhível em telas menores. Tabelas financeiras mantêm todas as
+  colunas com rolagem horizontal local, sem alargar o restante da página.
+- Nenhuma regra de negócio, rota pública, API ou configuração de deploy mudou.

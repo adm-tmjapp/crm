@@ -28,7 +28,7 @@ type ProductFilter = "all" | "active" | "inactive";
 
 function FieldLabel({ children }: { children: React.ReactNode }) {
   return (
-    <span className="mb-1.5 block text-[12px] font-medium uppercase tracking-[0.08em] text-[#9aa8c1]">
+    <span className="mb-1.5 block text-[12px] font-medium uppercase tracking-[0.08em] text-[color:var(--tmj-muted)]">
       {children}
     </span>
   );
@@ -170,18 +170,18 @@ export default function AdminProductsPage() {
     >
       {error ? <AdminErrorState message={error} /> : null}
       {successMessage ? (
-        <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/10 px-5 py-4 text-sm text-emerald-100">
+        <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/10 px-5 py-4 text-sm text-emerald-800">
           {successMessage}
         </div>
       ) : null}
       {loading ? <AdminLoadingState label="Carregando produtos..." /> : null}
       {!loading ? (
-        <div className="grid gap-6 xl:grid-cols-[0.95fr_1.05fr]">
-          <section className="rounded-[24px] border border-white/10 bg-[#111111] p-6">
+        <div className="grid gap-6 xl:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
+          <section className="rounded-xl border border-[color:var(--tmj-border)] bg-white p-6">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <h2 className="text-[20px] font-semibold text-white">Configurar tipo de viagem</h2>
-                <p className="mt-1 text-[14px] text-[#8ea0bd]">
+                <h2 className="text-[20px] font-semibold text-[color:var(--tmj-navy)]">Configurar tipo de viagem</h2>
+                <p className="mt-1 text-[14px] text-[color:var(--tmj-muted)]">
                   O tipo ativo aparece para passageiros elegíveis. Desativar não apaga o histórico.
                 </p>
               </div>
@@ -189,7 +189,7 @@ export default function AdminProductsPage() {
                 <button
                   type="button"
                   onClick={resetDraft}
-                  className="rounded-lg border border-white/10 px-3 py-2 text-[12px] text-white"
+                  className="rounded-lg border border-[color:var(--tmj-border)] px-3 py-2 text-[12px] text-[color:var(--tmj-navy)]"
                 >
                   Cancelar edição
                 </button>
@@ -206,20 +206,20 @@ export default function AdminProductsPage() {
                     setDraft((current) => ({ ...current, name: event.target.value }))
                   }
                   placeholder="Ex: Premium"
-                  className="w-full rounded-xl border border-white/10 bg-black px-3.5 py-3 text-[14px] text-white outline-none placeholder:text-[#5f6d83]"
+                  className="w-full rounded-xl border border-[color:var(--tmj-border)] bg-[var(--tmj-bg)] px-3.5 py-3 text-[14px] text-[color:var(--tmj-navy)] outline-none placeholder:text-[color:var(--tmj-muted)]"
                 />
               </label>
 
-              <label className="flex items-center justify-between rounded-xl border border-white/10 bg-black px-4 py-3.5">
+              <label className="flex items-center justify-between rounded-xl border border-[color:var(--tmj-border)] bg-[var(--tmj-bg)] px-4 py-3.5">
                 <span>
-                  <span className="block text-[14px] font-medium text-white">Disponível para passageiros</span>
-                  <span className="mt-1 block text-[12px] text-[#7c8aa3]">Permite novas solicitações nesta categoria.</span>
+                  <span className="block text-[14px] font-medium text-[color:var(--tmj-navy)]">Disponível para passageiros</span>
+                  <span className="mt-1 block text-[12px] text-[color:var(--tmj-muted)]">Permite novas solicitações nesta categoria.</span>
                 </span>
                 <input
                   type="checkbox"
                   checked={draft.active}
                   onChange={(event) => setDraft((current) => ({ ...current, active: event.target.checked }))}
-                  className="h-5 w-5 rounded border-white/20 bg-black accent-[#cf2f7d]"
+                  className="h-5 w-5 rounded border-[color:var(--tmj-border)] bg-[var(--tmj-bg)] accent-[#cf2f7d]"
                 />
               </label>
 
@@ -232,7 +232,7 @@ export default function AdminProductsPage() {
                     setDraft((current) => ({ ...current, icon: event.target.value }))
                   }
                   placeholder="Ex: local_taxi"
-                  className="w-full rounded-xl border border-white/10 bg-black px-3.5 py-3 text-[14px] text-white outline-none placeholder:text-[#5f6d83]"
+                  className="w-full rounded-xl border border-[color:var(--tmj-border)] bg-[var(--tmj-bg)] px-3.5 py-3 text-[14px] text-[color:var(--tmj-navy)] outline-none placeholder:text-[color:var(--tmj-muted)]"
                 />
               </label>
 
@@ -243,7 +243,7 @@ export default function AdminProductsPage() {
                   onChange={(event) =>
                     setDraft((current) => ({ ...current, taxaId: event.target.value }))
                   }
-                  className="w-full rounded-xl border border-white/10 bg-black px-3.5 py-3 text-[14px] text-white outline-none"
+                  className="w-full rounded-xl border border-[color:var(--tmj-border)] bg-[var(--tmj-bg)] px-3.5 py-3 text-[14px] text-[color:var(--tmj-navy)] outline-none"
                 >
                   <option value="">Selecione uma tarifa</option>
                   {tarifas.filter((tarifa) => tarifa.status !== false).map((tarifa) => (
@@ -260,25 +260,25 @@ export default function AdminProductsPage() {
                 type="button"
                 onClick={handleSave}
                 disabled={saving}
-                className="rounded-xl bg-[#cf2f7d] px-5 py-3 text-sm font-semibold text-white disabled:opacity-50"
+                className="rounded-xl bg-[var(--tmj-action)] px-5 py-3 text-sm font-semibold text-white disabled:opacity-50"
               >
                 {saving ? "Salvando..." : draft.id ? "Atualizar produto" : "Cadastrar produto"}
               </button>
             </div>
           </section>
 
-          <section className="rounded-[24px] border border-white/10 bg-[#111111] p-6">
+          <section className="rounded-xl border border-[color:var(--tmj-border)] bg-white p-6">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
-                <h2 className="text-[20px] font-semibold text-white">Tipos cadastrados</h2>
-                <p className="mt-1 text-[14px] text-[#8ea0bd]">
+                <h2 className="text-[20px] font-semibold text-[color:var(--tmj-navy)]">Tipos cadastrados</h2>
+                <p className="mt-1 text-[14px] text-[color:var(--tmj-muted)]">
                   Publique, oculte ou edite as opções oferecidas ao passageiro.
                 </p>
               </div>
               <select
                 value={productFilter}
                 onChange={(event) => setProductFilter(event.target.value as ProductFilter)}
-                className="rounded-lg border border-white/10 bg-black px-3 py-2 text-[12px] text-white outline-none"
+                className="rounded-lg border border-[color:var(--tmj-border)] bg-[var(--tmj-bg)] px-3 py-2 text-[12px] text-[color:var(--tmj-navy)] outline-none"
                 aria-label="Filtrar tipos de viagem"
               >
                 <option value="all">Todos ({products.length})</option>
@@ -296,25 +296,25 @@ export default function AdminProductsPage() {
                   return (
                     <div
                       key={product._id}
-                      className="flex items-center justify-between gap-4 rounded-xl border border-white/10 bg-black px-4 py-4"
+                      className="flex items-center justify-between gap-4 rounded-xl border border-[color:var(--tmj-border)] bg-[var(--tmj-bg)] px-4 py-4"
                     >
                       <div>
-                        <p className="text-[15px] font-medium text-white">
+                        <p className="text-[15px] font-medium text-[color:var(--tmj-navy)]">
                           {product.name || "Produto sem nome"}
                         </p>
-                        <p className="mt-1 text-[13px] text-[#8ea0bd]">
+                        <p className="mt-1 text-[13px] text-[color:var(--tmj-muted)]">
                           {isActive ? "Disponível" : "Oculto"} • Ícone: {product.icon || "-"} • Tarifa:{" "}
                           {linkedTarifa?.name || product.taxaId || "-"}
                         </p>
                       </div>
                       <div className="flex items-center gap-2">
-                        <span className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold ${isActive ? "bg-emerald-500/15 text-emerald-300" : "bg-white/10 text-[#9aa8c1]"}`}>
+                        <span className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold ${isActive ? "bg-emerald-500/15 text-emerald-800" : "bg-[#eef3f8] text-[color:var(--tmj-muted)]"}`}>
                           {isActive ? "ATIVO" : "INATIVO"}
                         </span>
                         <button
                           type="button"
                           onClick={() => startEdit(product)}
-                          className="rounded-lg border border-white/10 px-3 py-2 text-[12px] text-white"
+                          className="rounded-lg border border-[color:var(--tmj-border)] px-3 py-2 text-[12px] text-[color:var(--tmj-navy)]"
                         >
                           Editar
                         </button>
@@ -322,7 +322,7 @@ export default function AdminProductsPage() {
                           type="button"
                           onClick={() => handleToggle(product)}
                           disabled={saving}
-                          className={`rounded-lg px-3 py-2 text-[12px] disabled:opacity-50 ${isActive ? "bg-[#2c1013] text-[#ff7b8a]" : "bg-[#03271c] text-[#0bd38a]"}`}
+                          className={`rounded-lg px-3 py-2 text-[12px] disabled:opacity-50 ${isActive ? "bg-[#feeeee] text-[#922637]" : "bg-[#e7f4ec] text-[#19613b]"}`}
                         >
                           {isActive ? "Desativar" : "Ativar"}
                         </button>

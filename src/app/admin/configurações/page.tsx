@@ -95,7 +95,7 @@ function InputField({
 }) {
   return (
     <label className="block">
-      <span className="mb-1.5 block text-[12px] font-medium uppercase tracking-[0.08em] text-[#9aa8c1]">
+      <span className="mb-1.5 block text-[12px] font-medium uppercase tracking-[0.08em] text-[color:var(--tmj-muted)]">
         {label}
       </span>
       <div className="relative">
@@ -104,10 +104,10 @@ function InputField({
           value={value}
           onChange={(event) => onChange(event.target.value)}
           placeholder={placeholder}
-          className="w-full rounded-xl border border-white/10 bg-black px-3.5 py-2.5 pr-12 text-[14px] text-white outline-none transition placeholder:text-[#5f6d83] focus:border-[#cf2f7d]/55"
+          className="w-full rounded-xl border border-[color:var(--tmj-border)] bg-[var(--tmj-bg)] px-3.5 py-2.5 pr-12 text-[14px] text-[color:var(--tmj-navy)] outline-none transition placeholder:text-[color:var(--tmj-muted)] focus:border-[#cf2f7d]/55"
         />
         {suffix ? (
-          <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[12px] text-[#7c8aa3]">
+          <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[12px] text-[color:var(--tmj-muted)]">
             {suffix}
           </span>
         ) : null}
@@ -126,10 +126,10 @@ function StatCard({
   helper?: string;
 }) {
   return (
-    <div className="rounded-xl border border-white/10 bg-black p-4">
-      <p className="text-[11px] uppercase tracking-[0.14em] text-[#7c8aa3]">{label}</p>
-      <p className="mt-1.5 text-[20px] font-semibold text-white">{value}</p>
-      {helper ? <p className="mt-1.5 text-[12px] text-[#7c8aa3]">{helper}</p> : null}
+    <div className="rounded-xl border border-[color:var(--tmj-border)] bg-[var(--tmj-bg)] p-4">
+      <p className="text-[11px] uppercase tracking-[0.14em] text-[color:var(--tmj-muted)]">{label}</p>
+      <p className="mt-1.5 text-[20px] font-semibold text-[color:var(--tmj-navy)]">{value}</p>
+      {helper ? <p className="mt-1.5 text-[12px] text-[color:var(--tmj-muted)]">{helper}</p> : null}
     </div>
   );
 }
@@ -385,7 +385,7 @@ export function AdminSettingsPage({
     >
       <nav
         aria-label="Áreas de configuração"
-        className="mb-6 grid gap-2 rounded-2xl border border-white/10 bg-[#111111] p-2 md:grid-cols-3"
+        className="mb-6 grid gap-2 rounded-2xl border border-[color:var(--tmj-border)] bg-white p-2 md:grid-cols-3"
       >
         {[
           ["tarifas", "Tarifas", "Valores usados no cálculo das corridas"],
@@ -398,14 +398,14 @@ export function AdminSettingsPage({
             onClick={() => setActiveSection(value as SettingsSection)}
             className={`rounded-xl px-4 py-3 text-left transition ${
               activeSection === value
-                ? "bg-[#cf2f7d] text-white"
-                : "text-[#aeb7c8] hover:bg-white/5 hover:text-white"
+                ? "bg-[var(--tmj-action)] text-white"
+                : "text-[color:var(--tmj-muted)] hover:bg-[#eef3f8] hover:text-[color:var(--tmj-navy)]"
             }`}
           >
             <span className="block text-sm font-bold">{label}</span>
             <span
               className={`mt-1 block text-xs ${
-                activeSection === value ? "text-white/75" : "text-[#71809a]"
+                activeSection === value ? "text-white" : "text-[color:var(--tmj-muted)]"
               }`}
             >
               {helper}
@@ -415,7 +415,7 @@ export function AdminSettingsPage({
       </nav>
       {error ? <AdminErrorState message={error} /> : null}
       {successMessage ? (
-        <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/10 px-5 py-4 text-sm text-emerald-100">
+        <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/10 px-5 py-4 text-sm text-emerald-800">
           {successMessage}
         </div>
       ) : null}
@@ -435,12 +435,12 @@ export function AdminSettingsPage({
             <Link
               key={href}
               href={href}
-              className="rounded-2xl border border-white/10 bg-[#111111] p-5 transition hover:border-[#cf2f7d]/50 hover:bg-[#171717]"
+              className="rounded-2xl border border-[color:var(--tmj-border)] bg-white p-5 transition hover:border-[#cf2f7d]/50 hover:bg-[#eef3f8]"
             >
-              <MaterialIcon name={icon} className="h-7 w-7 text-[#cf2f7d]" />
-              <h2 className="mt-4 text-lg font-semibold text-white">{label}</h2>
-              <p className="mt-2 text-sm leading-6 text-[#8ea0bd]">{helper}</p>
-              <span className="mt-5 inline-block text-sm font-semibold text-[#cf2f7d]">
+              <MaterialIcon name={icon} className="h-7 w-7 text-[color:var(--tmj-action)]" />
+              <h2 className="mt-4 text-lg font-semibold text-[color:var(--tmj-navy)]">{label}</h2>
+              <p className="mt-2 text-sm leading-6 text-[color:var(--tmj-muted)]">{helper}</p>
+              <span className="mt-5 inline-block text-sm font-semibold text-[color:var(--tmj-action)]">
                 Acessar →
               </span>
             </Link>
@@ -450,32 +450,32 @@ export function AdminSettingsPage({
 
       {!loading ? (
         <section
-          className={`grid gap-6 2xl:grid-cols-[0.72fr_1.28fr] ${
+          className={`grid gap-6 2xl:grid-cols-[minmax(0,0.72fr)_minmax(0,1.28fr)] ${
             activeSection === "tarifas" ? "" : "hidden"
           }`}
         >
           <div className="space-y-6">
-            <article className="overflow-hidden rounded-[20px] border border-white/10 bg-[#111111]">
-              <div className="border-b border-white/10 px-5 py-4">
+            <article className="overflow-hidden rounded-xl border border-[color:var(--tmj-border)] bg-white">
+              <div className="border-b border-[color:var(--tmj-border)] px-5 py-4">
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <h2 className="text-[18px] font-semibold text-white">
+                    <h2 className="text-[18px] font-semibold text-[color:var(--tmj-navy)]">
                       Tarifas
                     </h2>
-                    <p className="mt-1 text-[13px] text-[#8ea0bd]">
+                    <p className="mt-1 text-[13px] text-[color:var(--tmj-muted)]">
                       Escolha a regra para revisar os valores usados no cálculo da corrida.
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={handleNewTarifa}
-                    className="rounded-xl border border-white/10 px-3 py-2 text-[12px] font-semibold text-white hover:bg-white/5"
+                    className="rounded-xl border border-[color:var(--tmj-border)] px-3 py-2 text-[12px] font-semibold text-[color:var(--tmj-navy)] hover:bg-[#eef3f8]"
                   >
                     Nova tarifa
                   </button>
                 </div>
               </div>
-              <div className="divide-y divide-white/10">
+              <div className="divide-y divide-[color:var(--tmj-border)]">
                 {tarifas.length ? (
                   tarifas.map((tarifa) => {
                     const isActive = tarifa._id === selectedTarifaId;
@@ -486,20 +486,20 @@ export function AdminSettingsPage({
                         type="button"
                         onClick={() => handleSelectTarifa(tarifa)}
                         className={`block w-full px-5 py-4 text-left transition ${
-                          isActive ? "bg-[#171717]" : "hover:bg-white/5"
+                          isActive ? "bg-[#eef3f8]" : "hover:bg-[#eef3f8]"
                         }`}
                       >
                         <div className="flex items-center justify-between gap-4">
                           <div>
-                            <p className="text-[15px] font-medium text-white">
+                            <p className="text-[15px] font-medium text-[color:var(--tmj-navy)]">
                               {tarifa.name || "Tarifa sem nome"}
                             </p>
-                            <p className="mt-1 text-[12px] text-[#8ea0bd]">
+                            <p className="mt-1 text-[12px] text-[color:var(--tmj-muted)]">
                               {formatDateInput(tarifa.vigenciaInicio)} ate{" "}
                               {formatDateInput(tarifa.vigenciaFim)}
                             </p>
                           </div>
-                          <div className="rounded-lg bg-[#13253c] px-3 py-1.5 text-[12px] text-[#8fb4f2]">
+                          <div className="rounded-lg bg-[#eef3f8] px-3 py-1.5 text-[12px] text-[#264c79]">
                             {formatCurrency(Number(tarifa.valorBase || 0))}
                           </div>
                         </div>
@@ -507,15 +507,15 @@ export function AdminSettingsPage({
                     );
                   })
                 ) : (
-                  <div className="px-5 py-6 text-[13px] text-[#8ea0bd]">
+                  <div className="px-5 py-6 text-[13px] text-[color:var(--tmj-muted)]">
                     Nenhuma tarifa cadastrada ainda.
                   </div>
                 )}
               </div>
             </article>
 
-            <article className="rounded-[20px] border border-white/10 bg-[#111111] p-5">
-              <h3 className="text-[17px] font-semibold text-white">Resumo da regra</h3>
+            <article className="rounded-xl border border-[color:var(--tmj-border)] bg-white p-5">
+              <h3 className="text-[17px] font-semibold text-[color:var(--tmj-navy)]">Resumo da regra</h3>
               <div className="mt-4 grid gap-3">
                 <StatCard
                   label="Valor base"
@@ -537,24 +537,24 @@ export function AdminSettingsPage({
           </div>
 
           <div className="space-y-6">
-            <article className="rounded-[20px] border border-white/10 bg-[#111111] p-5">
+            <article className="rounded-xl border border-[color:var(--tmj-border)] bg-white p-5">
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <h2 className="text-[18px] font-semibold text-white">
+                  <h2 className="text-[18px] font-semibold text-[color:var(--tmj-navy)]">
                       Editar tarifa
                   </h2>
-                  <p className="mt-1 text-[13px] text-[#8ea0bd]">
+                  <p className="mt-1 text-[13px] text-[color:var(--tmj-muted)]">
                     Formulario base para organizar os valores cobrados junto ao cálculo.
                   </p>
                 </div>
-                <span className="rounded-lg bg-[#3c1228] px-3 py-1.5 text-[12px] text-[#d95b9a]">
+                <span className="rounded-lg bg-[#fce9f2] px-3 py-1.5 text-[12px] text-[#a9105c]">
                   {selectedTarifa?.name || "Nova tarifa"}
                 </span>
               </div>
 
-              <div className="mt-6 grid gap-6 xl:grid-cols-[1fr_1fr]">
+              <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
                 <section className="space-y-4">
-                  <h3 className="text-[15px] font-semibold text-white">
+                  <h3 className="text-[15px] font-semibold text-[color:var(--tmj-navy)]">
                     Valores base do calculo
                   </h3>
                   <InputField
@@ -587,7 +587,7 @@ export function AdminSettingsPage({
                 </section>
 
                 <section className="space-y-4">
-                  <h3 className="text-[15px] font-semibold text-white">
+                  <h3 className="text-[15px] font-semibold text-[color:var(--tmj-navy)]">
                     Taxas e vigência
                   </h3>
                   <InputField
@@ -609,10 +609,10 @@ export function AdminSettingsPage({
                     value={draft.vigenciaFim}
                     onChange={(value) => updateDraft("vigenciaFim", value)}
                   />
-                  <label className="flex items-center justify-between rounded-xl border border-white/10 bg-black px-4 py-3.5">
+                  <label className="flex items-center justify-between rounded-xl border border-[color:var(--tmj-border)] bg-[var(--tmj-bg)] px-4 py-3.5">
                     <div>
-                      <p className="text-[14px] font-medium text-white">Regra ativa</p>
-                      <p className="mt-1 text-[12px] text-[#7c8aa3]">
+                      <p className="text-[14px] font-medium text-[color:var(--tmj-navy)]">Regra ativa</p>
+                      <p className="mt-1 text-[12px] text-[color:var(--tmj-muted)]">
                         Estrutura pronta para controle operacional da tarifa.
                       </p>
                     </div>
@@ -620,14 +620,14 @@ export function AdminSettingsPage({
                       type="checkbox"
                       checked={draft.status}
                       onChange={(event) => updateDraft("status", event.target.checked)}
-                      className="h-5 w-5 rounded border-white/20 bg-black accent-[#cf2f7d]"
+                      className="h-5 w-5 rounded border-[color:var(--tmj-border)] bg-[var(--tmj-bg)] accent-[#cf2f7d]"
                     />
                   </label>
                 </section>
               </div>
 
-              <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-5">
-                <div className="text-[12px] text-[#8ea0bd]">
+              <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[color:var(--tmj-border)] pt-5">
+                <div className="text-[12px] text-[color:var(--tmj-muted)]">
                   {selectedTarifaId ? "Editando tarifa existente." : "Criando nova tarifa."}
                 </div>
                 <div className="flex items-center gap-3">
@@ -636,7 +636,7 @@ export function AdminSettingsPage({
                       type="button"
                       onClick={handleDeleteTarifa}
                       disabled={savingTarifa}
-                      className="rounded-xl border border-[#3b1519] px-4 py-2.5 text-[13px] font-semibold text-[#ff7b8a] disabled:opacity-50"
+                      className="rounded-xl border border-[#efc9cf] px-4 py-2.5 text-[13px] font-semibold text-[#922637] disabled:opacity-50"
                     >
                       Desativar tarifa
                     </button>
@@ -645,18 +645,18 @@ export function AdminSettingsPage({
                     type="button"
                     onClick={handleSaveTarifa}
                     disabled={savingTarifa}
-                    className="rounded-xl bg-[#cf2f7d] px-5 py-2.5 text-[13px] font-semibold text-white disabled:opacity-50"
+                    className="rounded-xl bg-[var(--tmj-action)] px-5 py-2.5 text-[13px] font-semibold text-white disabled:opacity-50"
                   >
                     {savingTarifa ? "Salvando..." : "Salvar tarifa"}
                   </button>
                 </div>
               </div>
 
-              <section className="mt-6 rounded-[16px] border border-dashed border-white/10 bg-black/50 p-4">
-                <h3 className="text-[15px] font-semibold text-white">
+              <section className="mt-6 rounded-[16px] border border-dashed border-[color:var(--tmj-border)] bg-[var(--tmj-bg)] p-4">
+                <h3 className="text-[15px] font-semibold text-[color:var(--tmj-navy)]">
                   Espaço reservado para taxas adicionais
                 </h3>
-                <p className="mt-2 text-[13px] text-[#8ea0bd]">
+                <p className="mt-2 text-[13px] text-[color:var(--tmj-muted)]">
                   Aqui podemos conectar depois taxa noturna, cancelamento, aeroporto ou regras extras.
                   A estrutura visual já fica preparada, sem depender de novos campos agora.
                 </p>
@@ -665,7 +665,7 @@ export function AdminSettingsPage({
                     (item) => (
                       <span
                         key={item}
-                        className="rounded-lg border border-white/10 bg-[#151515] px-3 py-1.5 text-[12px] text-[#8ea0bd]"
+                        className="rounded-lg border border-[color:var(--tmj-border)] bg-[#eef3f8] px-3 py-1.5 text-[12px] text-[color:var(--tmj-muted)]"
                       >
                         {item}
                       </span>
@@ -675,13 +675,13 @@ export function AdminSettingsPage({
               </section>
             </article>
 
-            <article className="rounded-[20px] border border-white/10 bg-[#111111] p-5">
+            <article className="rounded-xl border border-[color:var(--tmj-border)] bg-white p-5">
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <h2 className="text-[18px] font-semibold text-white">
+                  <h2 className="text-[18px] font-semibold text-[color:var(--tmj-navy)]">
                     Simulador de cobrança
                   </h2>
-                  <p className="mt-1 text-[13px] text-[#8ea0bd]">
+                  <p className="mt-1 text-[13px] text-[color:var(--tmj-muted)]">
                     Preview do cálculo atual: base + distância + custo fixo + taxa.
                   </p>
                 </div>
@@ -712,11 +712,11 @@ export function AdminSettingsPage({
                 />
               </div>
 
-              <div className="mt-5 rounded-[16px] border border-white/10 bg-black p-4">
-                <p className="text-[11px] uppercase tracking-[0.14em] text-[#7c8aa3]">
+              <div className="mt-5 rounded-[16px] border border-[color:var(--tmj-border)] bg-[var(--tmj-bg)] p-4">
+                <p className="text-[11px] uppercase tracking-[0.14em] text-[color:var(--tmj-muted)]">
                   Fórmula atual
                 </p>
-                <p className="mt-2 text-[14px] text-white">
+                <p className="mt-2 text-[14px] text-[color:var(--tmj-navy)]">
                   ({formatCurrency(draft.valorBase)} + {simulation.distanceKm} km x{" "}
                   {formatCurrency(draft.valorKm)}) + {formatCurrency(draft.custoFixo)} +{" "}
                   {draft.taxaIntermediacao.toFixed(2)}%
@@ -730,23 +730,23 @@ export function AdminSettingsPage({
       {!loading ? (
         <div className={`grid gap-6 xl:grid-cols-2 ${activeSection === "tarifas" ? "hidden" : ""}`}>
           <section
-            className={`rounded-[20px] border border-white/10 bg-[#111111] p-5 ${
+            className={`rounded-xl border border-[color:var(--tmj-border)] bg-white p-5 ${
               activeSection === "produtos" ? "xl:col-span-2" : "hidden"
             }`}
           >
             <div className="flex items-start justify-between gap-4">
               <div>
-                <h2 className="text-[18px] font-semibold text-white">
+                <h2 className="text-[18px] font-semibold text-[color:var(--tmj-navy)]">
                   Produtos
                 </h2>
-                <p className="mt-1 text-[13px] text-[#8ea0bd]">
+                <p className="mt-1 text-[13px] text-[color:var(--tmj-muted)]">
                   Cadastre produtos como X, Confort e Premium e vincule cada um a uma tarifa.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={resetProductDraft}
-                className="rounded-lg border border-white/10 px-3 py-2 text-[12px] text-white"
+                className="rounded-lg border border-[color:var(--tmj-border)] px-3 py-2 text-[12px] text-[color:var(--tmj-navy)]"
               >
                 Novo produto
               </button>
@@ -773,7 +773,7 @@ export function AdminSettingsPage({
               </div>
 
               <label className="block">
-                <span className="mb-1.5 block text-[12px] font-medium uppercase tracking-[0.08em] text-[#9aa8c1]">
+                <span className="mb-1.5 block text-[12px] font-medium uppercase tracking-[0.08em] text-[color:var(--tmj-muted)]">
                   Tarifa vinculada
                 </span>
                 <select
@@ -784,7 +784,7 @@ export function AdminSettingsPage({
                       taxaId: event.target.value
                     }))
                   }
-                  className="w-full rounded-xl border border-white/10 bg-black px-3.5 py-2.5 text-[14px] text-white outline-none"
+                  className="w-full rounded-xl border border-[color:var(--tmj-border)] bg-[var(--tmj-bg)] px-3.5 py-2.5 text-[14px] text-[color:var(--tmj-navy)] outline-none"
                 >
                   <option value="">Selecione uma tarifa</option>
                   {tarifas.map((tarifa) => (
@@ -795,10 +795,10 @@ export function AdminSettingsPage({
                 </select>
               </label>
 
-              <label className="flex items-center justify-between rounded-xl border border-white/10 bg-black px-4 py-3.5">
+              <label className="flex items-center justify-between rounded-xl border border-[color:var(--tmj-border)] bg-[var(--tmj-bg)] px-4 py-3.5">
                 <div>
-                  <p className="text-[14px] font-medium text-white">Disponível para passageiros</p>
-                  <p className="mt-1 text-[12px] text-[#7c8aa3]">
+                  <p className="text-[14px] font-medium text-[color:var(--tmj-navy)]">Disponível para passageiros</p>
+                  <p className="mt-1 text-[12px] text-[color:var(--tmj-muted)]">
                     Desative para ocultar novas solicitações sem apagar o histórico.
                   </p>
                 </div>
@@ -808,7 +808,7 @@ export function AdminSettingsPage({
                   onChange={(event) =>
                     setProductDraft((current) => ({ ...current, active: event.target.checked }))
                   }
-                  className="h-5 w-5 rounded border-white/20 bg-black accent-[#cf2f7d]"
+                  className="h-5 w-5 rounded border-[color:var(--tmj-border)] bg-[var(--tmj-bg)] accent-[#cf2f7d]"
                 />
               </label>
 
@@ -817,7 +817,7 @@ export function AdminSettingsPage({
                   type="button"
                   onClick={handleSaveProduct}
                   disabled={savingProduct}
-                  className="rounded-xl bg-[#cf2f7d] px-5 py-3 text-sm font-semibold text-white disabled:opacity-50"
+                  className="rounded-xl bg-[var(--tmj-action)] px-5 py-3 text-sm font-semibold text-white disabled:opacity-50"
                 >
                   {savingProduct
                     ? "Salvando..."
@@ -829,7 +829,7 @@ export function AdminSettingsPage({
                   <button
                     type="button"
                     onClick={resetProductDraft}
-                    className="rounded-xl border border-white/10 px-5 py-3 text-sm font-semibold text-white"
+                    className="rounded-xl border border-[color:var(--tmj-border)] px-5 py-3 text-sm font-semibold text-[color:var(--tmj-navy)]"
                   >
                     Cancelar edição
                   </button>
@@ -845,13 +845,13 @@ export function AdminSettingsPage({
                   return (
                     <div
                       key={product._id}
-                      className="flex items-center justify-between gap-4 rounded-xl border border-white/10 bg-black px-4 py-4"
+                      className="flex items-center justify-between gap-4 rounded-xl border border-[color:var(--tmj-border)] bg-[var(--tmj-bg)] px-4 py-4"
                     >
                       <div>
-                        <p className="text-[15px] font-medium text-white">
+                        <p className="text-[15px] font-medium text-[color:var(--tmj-navy)]">
                           {product.name || "Produto sem nome"}
                         </p>
-                        <p className="mt-1 text-[13px] text-[#8ea0bd]">
+                        <p className="mt-1 text-[13px] text-[color:var(--tmj-muted)]">
                           Icone: {product.icon || "-"} • Tarifa:{" "}
                           {linkedTarifa?.name || product.taxaId || "-"}
                         </p>
@@ -860,7 +860,7 @@ export function AdminSettingsPage({
                         <button
                           type="button"
                           onClick={() => startEditProduct(product)}
-                          className="rounded-lg border border-white/10 px-3 py-2 text-[12px] text-white"
+                          className="rounded-lg border border-[color:var(--tmj-border)] px-3 py-2 text-[12px] text-[color:var(--tmj-navy)]"
                         >
                           Editar
                         </button>
@@ -868,7 +868,7 @@ export function AdminSettingsPage({
                           type="button"
                           onClick={() => handleDeleteProduct(product._id)}
                           disabled={savingProduct}
-                          className="rounded-lg bg-[#2c1013] px-3 py-2 text-[12px] text-[#ff7b8a] disabled:opacity-50"
+                          className="rounded-lg bg-[#feeeee] px-3 py-2 text-[12px] text-[#922637] disabled:opacity-50"
                         >
                           Excluir
                         </button>
@@ -877,7 +877,7 @@ export function AdminSettingsPage({
                   );
                 })
               ) : (
-                <div className="rounded-xl border border-white/10 bg-black px-4 py-6 text-[13px] text-[#8ea0bd]">
+                <div className="rounded-xl border border-[color:var(--tmj-border)] bg-[var(--tmj-bg)] px-4 py-6 text-[13px] text-[color:var(--tmj-muted)]">
                   Nenhum tipo de corrida cadastrado ainda.
                 </div>
               )}
@@ -885,26 +885,26 @@ export function AdminSettingsPage({
           </section>
 
           <section
-            className={`overflow-hidden rounded-[20px] border border-white/10 bg-[#111111] ${
+            className={`overflow-hidden rounded-xl border border-[color:var(--tmj-border)] bg-white ${
               activeSection === "auditoria" ? "xl:col-span-2" : "hidden"
             }`}
           >
-            <div className="border-b border-white/10 px-5 py-4 text-[18px] font-semibold text-white">
+            <div className="border-b border-[color:var(--tmj-border)] px-5 py-4 text-[18px] font-semibold text-[color:var(--tmj-navy)]">
               Histórico de alterações
             </div>
-            <div className="divide-y divide-white/10">
+            <div className="divide-y divide-[color:var(--tmj-border)]">
               {logs.length ? (
                 logs.map((log) => (
                   <div
                     key={log.id}
                     className="grid gap-2 px-5 py-4 md:grid-cols-[0.8fr_0.8fr_1fr_0.7fr]"
                   >
-                    <p className="text-[13px] text-white">{log.action || "-"}</p>
-                    <p className="text-[13px] text-[#8ea0bd]">{log.targetType || "-"}</p>
-                    <p className="text-[13px] text-[#8ea0bd]">
+                    <p className="text-[13px] text-[color:var(--tmj-navy)]">{log.action || "-"}</p>
+                    <p className="text-[13px] text-[color:var(--tmj-muted)]">{log.targetType || "-"}</p>
+                    <p className="text-[13px] text-[color:var(--tmj-muted)]">
                       {log.adminUser?.name || log.adminUser?.email || "Admin"}
                     </p>
-                    <p className="text-[13px] text-[#8ea0bd]">
+                    <p className="text-[13px] text-[color:var(--tmj-muted)]">
                       {log.createdAt
                         ? new Date(log.createdAt).toLocaleDateString("pt-BR")
                         : "-"}
@@ -912,7 +912,7 @@ export function AdminSettingsPage({
                   </div>
                 ))
               ) : (
-                <div className="px-5 py-5 text-[13px] text-[#8ea0bd]">
+                <div className="px-5 py-5 text-[13px] text-[color:var(--tmj-muted)]">
                   Nenhum log de auditoria encontrado.
                 </div>
               )}
