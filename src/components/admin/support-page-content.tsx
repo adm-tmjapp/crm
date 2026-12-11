@@ -1,34 +1,92 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { AdminPageShell } from "@/components/admin/admin-page-shell";
-import { AdminEmptyState, AdminErrorState, AdminLoadingState } from "@/components/admin/admin-state";
+import { useEffect, useState } from "react";
+import Link from "next/link";
 import { listSupportTickets, type AdminSupportTicket } from "@/services/admin-content-service";
+import { QueueDialog, QueueHero, QueueStatus, queueDate, queueSearch } from "./admin-review-queue";
+import ui from "./admin-queues.module.css";
 
-const statusLabels: Record<string, string> = { OPEN: "Aberto", IN_PROGRESS: "Em atendimento", UNDER_REVIEW: "Em análise", RESOLVED: "Resolvido" };
-const issueLabels: Record<string, string> = { SECURITY_INCIDENT: "Segurança", PAYMENT_ISSUE: "Pagamento", FORGOTTEN_OBJECT: "Objeto esquecido", PASSENGER_ABSENT: "Passageiro ausente", OTHER: "Outro" };
-
-function date(value?: string | null) { return value ? new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" }).format(new Date(value)) : "—"; }
+const statuses: Record<string,string> = { OPEN:"Aberto", IN_PROGRESS:"Em atendimento", UNDER_REVIEW:"Em análise", RESOLVED:"Resolvido" };
+const issues: Record<string,string> = { SECURITY_INCIDENT:"Segurança", PAYMENT_ISSUE:"Pagamento", FORGOTTEN_OBJECT:"Objeto esquecido", PASSENGER_ABSENT:"Passageiro ausente", OTHER:"Outro" };
+const limit=25;
 
 export function AdminSupportPage({ issueCode }: { issueCode?: string }) {
-  const [items, setItems] = useState<AdminSupportTicket[]>([]);
-  const [status, setStatus] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const load = useCallback(async () => {
-    setLoading(true); setError("");
-    try { const payload = await listSupportTickets({ status: status || undefined, issueCode }); setItems(payload.tickets || []); }
-    catch (loadError) { setError(loadError instanceof Error ? loadError.message : "Falha ao carregar suporte."); }
-    finally { setLoading(false); }
-  }, [issueCode, status]);
-  useEffect(() => { void load(); }, [load]);
-  return (
-    <AdminPageShell title={issueCode ? "Segurança e incidentes" : "Suporte operacional"} description={issueCode ? "Priorize incidentes de segurança, acompanhe protocolos e registre a resposta da operação." : "Acompanhe solicitações dos motoristas, incidentes, pagamentos e problemas relacionados às corridas."}>
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[color:var(--tmj-border)] bg-white p-5"><div><p className="text-sm font-semibold text-[color:var(--tmj-navy)]">Tickets e incidentes</p><p className="mt-1 text-xs text-[color:var(--tmj-muted)]">Cada solicitação possui protocolo e histórico operacional.</p></div><select value={status} onChange={(event) => setStatus(event.target.value)} className="rounded-xl border border-[color:var(--tmj-border)] bg-[#eef3f8] px-4 py-3 text-sm text-[color:var(--tmj-navy)]"><option value="">Todos os status</option><option value="OPEN">Abertos</option><option value="IN_PROGRESS">Em atendimento</option><option value="UNDER_REVIEW">Em análise</option><option value="RESOLVED">Resolvidos</option></select></div>
-      {loading ? <AdminLoadingState label="Carregando tickets..." /> : null}
-      {error ? <AdminErrorState message={error} /> : null}
-      {!loading && !error && !items.length ? <AdminEmptyState label="Nenhuma solicitação encontrada." /> : null}
-      {!loading && !error && items.length ? <div className="overflow-hidden rounded-xl border border-[color:var(--tmj-border)] bg-white"><div className="hidden grid-cols-[1.1fr_1fr_1fr_1fr_1.2fr] gap-4 border-b border-[color:var(--tmj-border)] px-5 py-4 text-xs font-semibold uppercase tracking-[0.12em] text-[color:var(--tmj-muted)] lg:grid"><span>Protocolo</span><span>Tipo</span><span>Status</span><span>Corrida</span><span>Última atualização</span></div>{items.map((item) => <div key={item.id} className="grid gap-3 border-b border-[color:var(--tmj-border)] px-5 py-5 last:border-b-0 lg:grid-cols-[1.1fr_1fr_1fr_1fr_1.2fr] lg:items-center lg:gap-4"><div><p className="font-semibold text-[color:var(--tmj-navy)]">{item.id}</p><p className="mt-1 text-xs text-[color:var(--tmj-muted)]">{item.subject || "Solicitação"}</p></div><span className="text-sm text-[color:var(--tmj-muted)]">{issueLabels[item.issueCode] || item.issueCode}</span><span className="inline-flex w-fit rounded-full bg-[#f1eafb] px-3 py-1 text-xs font-semibold text-[#613597]">{statusLabels[item.status] || item.status}</span><span className="text-sm text-[color:var(--tmj-muted)]">{item.rideId}</span><span className="text-sm text-[color:var(--tmj-muted)]">{date(item.updatedAt || item.createdAt)}</span>{item.description ? <p className="text-sm text-[color:var(--tmj-muted)] lg:col-span-5">{item.description}</p> : null}</div>)}</div> : null}
-    </AdminPageShell>
-  );
+  const security=issueCode==="SECURITY_INCIDENT";
+  const [status,setStatus]=useState("");
+  const [type,setType]=useState("");
+  const [query,setQuery]=useState("");
+  const [page,setPage]=useState(1);
+  const [retry,setRetry]=useState(0);
+  const key=[issueCode,type,status,page,retry].join(":");
+  const [data,setData]=useState<{key:string;items:AdminSupportTicket[];total:number|null}|null>(null);
+  const [failed,setFailed]=useState("");
+  const [selected,setSelected]=useState<AdminSupportTicket|null>(null);
+
+  useEffect(()=>{
+    let alive=true;
+    void listSupportTickets({status:status||undefined,issueCode:issueCode||type||undefined,page,limit}).then(result=>{
+      if(alive)setData({key,items:result.tickets||[],total:result.total??null});
+    }).catch(()=>{if(alive)setFailed(key);});
+    return ()=>{alive=false;};
+  },[issueCode,key,page,status,type]);
+
+  const result=data?.key===key?data:null;
+  const error=failed===key;
+  const loading=!result&&!error;
+  const tickets=result?.items||[];
+  const visible=tickets.filter(ticket=>queueSearch([ticket.id,ticket.rideId,ticket.subject].filter(Boolean).join(" ")).includes(queueSearch(query.trim())));
+  const pages=Math.max(1,Math.ceil((result?.total??0)/limit));
+
+  return <div className={ui.page}>
+    <QueueHero title={security?"Segurança e incidentes":"Suporte operacional"} tag="SEGURANÇA E CADASTROS"
+      description={security?"Consulte os incidentes de segurança registrados nas corridas.":"Localize chamados pelo protocolo, assunto ou corrida."}>
+      <Link className={ui.button} href={security?"/admin/suporte":"/admin/seguranca"}>{security?"Ver central de suporte":"Ver incidentes de segurança"} →</Link>
+    </QueueHero>
+    <section className={ui.metrics} aria-label="Resumo dos chamados">
+      <article className={ui.metric}><span>{security?"Incidentes no filtro":"Chamados no filtro"}</span><strong>{result?.total??"—"}</strong><small>Total informado pela API</small></article>
+      <article className={ui.metric}><span>Abertos</span><strong>{result?tickets.filter(ticket=>ticket.status==="OPEN").length:"—"}</strong><small>Só nesta página</small></article>
+      <article className={ui.metric}><span>Em atendimento ou análise</span><strong>{result?tickets.filter(ticket=>["IN_PROGRESS","UNDER_REVIEW"].includes(ticket.status)).length:"—"}</strong><small>Só nesta página</small></article>
+    </section>
+    <section className={ui.panel} aria-labelledby="ticket-list-title">
+      <div className={ui.heading}><div><h2 id="ticket-list-title">{security?"Fila de incidentes":"Fila de chamados"}</h2><p>Consulta de protocolos e ocorrências registradas.</p></div>
+        <button className={ui.button} type="button" disabled={loading} onClick={()=>setRetry(v=>v+1)}>Atualizar</button></div>
+      <div className={ui.filters}>
+        <label>Buscar nesta página<input type="search" value={query} placeholder="Protocolo, assunto ou corrida" onChange={event=>setQuery(event.target.value)} /></label>
+        <label>Status<select value={status} onChange={event=>{setStatus(event.target.value);setPage(1);}}><option value="">Todos os status</option>
+          {Object.entries(statuses).map(([value,label])=><option key={value} value={value}>{label}</option>)}
+        </select></label>
+        {!security&&<label>Tipo<select value={type} onChange={event=>{setType(event.target.value);setPage(1);}}><option value="">Todos os tipos</option>
+          {Object.entries(issues).map(([value,label])=><option key={value} value={value}>{label}</option>)}
+        </select></label>}
+        <button className={ui.button} type="button" disabled={!status&&!type&&!query&&page===1} onClick={()=>{setStatus("");setType("");setQuery("");setPage(1);}}>Limpar</button>
+      </div>
+      {loading&&<p className={ui.state} role="status">Carregando registros…</p>}
+      {error&&<p className={ui.error} role="alert">Não foi possível carregar os registros. Use Atualizar para tentar de novo.</p>}
+      {result&&visible.length===0&&<p className={ui.state}>{tickets.length?"Nenhum registro corresponde à busca nesta página.":"Nenhum registro no filtro selecionado."}</p>}
+      {visible.length>0&&<div className={ui.wrap}><table className={ui.table} role="table">
+        <caption className="sr-only">Registros operacionais filtrados</caption>
+        <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Assunto e protocolo</th><th scope="col" role="columnheader">Tipo</th><th scope="col" role="columnheader">Status</th>
+          <th scope="col" role="columnheader">Última atualização</th><th scope="col" role="columnheader">Ação</th></tr></thead>
+        <tbody role="rowgroup">{visible.map(ticket=><tr key={ticket.id} role="row">
+          <td role="cell"><strong>{ticket.subject||issues[ticket.issueCode]||"Solicitação"}</strong><small>{ticket.id}</small></td>
+          <td role="cell" data-label="Tipo">{issues[ticket.issueCode]||ticket.issueCode}</td>
+          <td role="cell" data-label="Status"><QueueStatus value={ticket.status} /></td>
+          <td role="cell" data-label="Última atualização">{queueDate(ticket.updatedAt||ticket.createdAt)}</td>
+          <td role="cell"><button type="button" className={ui.button} onClick={()=>setSelected(ticket)}>Ver ocorrência</button></td>
+        </tr>)}</tbody>
+      </table></div>}
+      <nav className={ui.footer} aria-label="Paginação de chamados">
+        <span>Página {page}{result?.total!=null?" de "+pages:""}</span><div className={ui.actions}>
+          <button type="button" className={ui.button} disabled={loading||page===1} onClick={()=>setPage(v=>v-1)}>Anterior</button>
+          <button type="button" className={ui.button} disabled={!result||(result.total==null?tickets.length<limit:page>=pages)} onClick={()=>setPage(v=>v+1)}>Próxima</button>
+        </div>
+      </nav>
+    </section>
+    {selected&&<QueueDialog title={selected.subject||"Detalhes da ocorrência"} close={()=>setSelected(null)}>
+      <div><QueueStatus value={selected.status} /></div>
+      <dl className={ui.facts}><div><dt>Protocolo</dt><dd>{selected.id}</dd></div><div><dt>Corrida</dt><dd>{selected.rideId||"Não informada"}</dd></div>
+        <div><dt>Tipo</dt><dd>{issues[selected.issueCode]||selected.issueCode}</dd></div><div><dt>Última atualização</dt><dd>{queueDate(selected.updatedAt||selected.createdAt)}</dd></div></dl>
+      <div><strong>Relato registrado</strong><p>{selected.description||selected.message||"Sem descrição disponível."}</p></div>
+    </QueueDialog>}
+  </div>;
 }

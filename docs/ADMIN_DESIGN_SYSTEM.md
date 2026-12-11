@@ -75,3 +75,16 @@ o status selecionado filtra a lista, não os cartões vizinhos. CSV exporta
 a página exibida. Listas móveis mantêm seleção, leitura e acesso ao trajeto.
 Detalhes dão prioridade a status, trajeto e pagamento; ações administrativas
 ficam separadas da consulta e remover um registro pede confirmação.
+
+
+## Filas de revisão, suporte e segurança
+
+Veículos e Aprovações apresentam a fila carregada (até 50 registros),
+a seleção explícita e uma ficha para conferência. A confirmação é
+obrigatória para as operações individuais e em lote já existentes.
+
+Suporte e Segurança mostram protocolo, categoria, status, hora e detalhe
+do relato sem abrir o texto integral na lista. A API fornece a paginação
+e os filtros de categoria e status; a busca por texto filtra a página.
+Segurança sempre consulta apenas incidentes. As duas telas continuam
+sendo de consulta, sem novas operações de escrita.
