@@ -88,3 +88,9 @@ do relato sem abrir o texto integral na lista. A API fornece a paginação
 e os filtros de categoria e status; a busca por texto filtra a página.
 Segurança sempre consulta apenas incidentes. As duas telas continuam
 sendo de consulta, sem novas operações de escrita.
+
+## Configurações e auditoria
+
+- Configurações organiza atalhos por área sem consultar API nem replicar formulários. Tarifas, tipos de viagem e pagamentos continuam nas suas próprias telas.
+- Auditoria usa a paginação e os filtros de ação e tipo já oferecidos pela API. A busca por responsável ou ID fica explicitamente limitada à página atual.
+- Mostrar horário de Recife e separar responsável, ação e registro. O detalhe traz identificadores para rastreio; não expõe o conteúdo bruto de metadados nem permite editar eventos.
