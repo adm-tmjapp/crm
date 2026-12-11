@@ -5,6 +5,7 @@ import styles from "@/components/admin/admin-governance.module.css";
 const groups = [
   { title: "Operação de corridas", description: "Organize o que o passageiro pode solicitar e como o preço é calculado.", links: [
     { label: "Tarifas", description: "Valores de partida, por quilômetro e taxas aplicadas à corrida.", href: "/admin/tarifas", icon: "payments" },
+    { label: "Cadastro e convites", description: "Controle o cadastro por perfil e gerencie lotes de convites.", href: "/admin/cadastro", icon: "groups" },
     { label: "Tipos de viagem", description: "Categorias disponíveis no app e suas tarifas vinculadas.", href: "/admin/produtos", icon: "directions_car" }
   ] },
   { title: "Financeiro", description: "Acesse as regras de recebimento e acompanhe transações.", links: [

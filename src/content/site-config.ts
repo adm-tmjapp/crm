@@ -80,3 +80,25 @@ export const footerColumns = [
     items: ["Instagram", "Facebook", "LinkedIn", "WhatsApp"]
   }
 ];
+
+function httpsLink(value: string | undefined, host: string, path: RegExp): string | undefined {
+  try {
+    const url = new URL(value || "");
+    if (url.protocol !== "https:" || url.hostname !== host || url.username || url.password || url.port || !path.test(url.pathname)) return undefined;
+    return url.href;
+  } catch {
+    return undefined;
+  }
+}
+
+
+export const registrationStores = {
+  driver: [
+    { label: "Google Play", href: httpsLink(process.env.NEXT_PUBLIC_DRIVER_GOOGLE_PLAY_URL, "play.google.com", /^\/store\/apps\/details\/?$/) },
+    { label: "App Store", href: httpsLink(process.env.NEXT_PUBLIC_DRIVER_APP_STORE_URL, "apps.apple.com", /^\/(?:[a-z]{2}\/)?app\/(?:[^/]+\/)?id\d+\/?$/) },
+  ],
+  passenger: [
+    { label: "Google Play", href: httpsLink(process.env.NEXT_PUBLIC_PASSENGER_GOOGLE_PLAY_URL, "play.google.com", /^\/store\/apps\/details\/?$/) },
+    { label: "App Store", href: httpsLink(process.env.NEXT_PUBLIC_PASSENGER_APP_STORE_URL, "apps.apple.com", /^\/(?:[a-z]{2}\/)?app\/(?:[^/]+\/)?id\d+\/?$/) },
+  ],
+};

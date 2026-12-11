@@ -9,7 +9,7 @@ import styles from "@/components/admin/admin-governance.module.css";
 const LIMIT = 25;
 const ENTITIES: Record<string, string> = {
   ride: "Corrida", driver_document: "Documento", vehicle: "Veículo",
-  user: "Usuário", tarifa: "Tarifa"
+  user: "Usuário", tarifa: "Tarifa", registration: "Cadastro e convites"
 };
 const ACTIONS: Record<string, string> = {
   ADMIN_CANCEL_RIDE: "Cancelamento de corrida",
@@ -23,7 +23,10 @@ const ACTIONS: Record<string, string> = {
   DRIVER_ONBOARDING_RESET: "Reinício do cadastro do motorista",
   TARIFA_CREATE: "Criação de tarifa",
   TARIFA_UPDATE: "Alteração de tarifa",
-  TARIFA_DEACTIVATE: "Desativação de tarifa"
+  TARIFA_DEACTIVATE: "Desativação de tarifa",
+  "registration.mode.changed": "Alteração do modo de cadastro",
+  "registration.invites.issued": "Geração de convites",
+  "registration.invite.revoked": "Revogação de convite"
 };
 const dateFormat = new Intl.DateTimeFormat("pt-BR", {
   timeZone: "America/Recife", dateStyle: "short", timeStyle: "medium"

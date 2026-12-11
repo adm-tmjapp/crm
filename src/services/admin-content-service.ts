@@ -995,3 +995,39 @@ export async function resetDriverOnboarding(userId: string) {
     method: "PUT"
   });
 }
+
+export type RegistrationRole = "passenger" | "driver";
+export type RegistrationMode = "invite_only" | "open" | "paused";
+export type RegistrationPolicy = {
+  role: RegistrationRole;
+  mode: RegistrationMode;
+  revision: number;
+  updatedAt: string | null;
+};
+export type RegistrationInvites = {
+  issued: number; used: number; available: number; revoked: number;
+  invites: Array<{
+    id: string; codeSuffix: string; expiresAt: string;
+    status: "available" | "used" | "revoked" | "expired";
+  }>;
+};
+
+export async function getRegistration(role: RegistrationRole) {
+  return (await fetchJson<{data: RegistrationPolicy}>(`/admin/registration/${role}`)).data;
+}
+export async function saveRegistration(role: RegistrationRole, mode: RegistrationMode, revision: number) {
+  return (await fetchJson<{data: RegistrationPolicy}>(`/admin/registration/${role}`, {
+    method: "PUT", body: JSON.stringify({ mode, revision }),
+  })).data;
+}
+export async function listRegistrationInvites(role: RegistrationRole) {
+  return (await fetchJson<{data: RegistrationInvites}>(`/admin/registration/${role}/invites`)).data;
+}
+export async function issueRegistrationInvites(role: RegistrationRole, quantity: number) {
+  return (await fetchJson<{data: {codes: string[]; expiresAt: string}}>(`/admin/registration/${role}/invites`, {
+    method: "POST", body: JSON.stringify({ quantity }),
+  })).data;
+}
+export async function revokeRegistrationInvite(role: RegistrationRole, id: string) {
+  await fetchJson(`/admin/registration/${role}/invites/${encodeURIComponent(id)}`, { method: "DELETE" });
+}

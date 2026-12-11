@@ -1,3 +1,4 @@
+import { RegistrationStatus } from "@/components/registration-status";
 import Image from "next/image";
 import { MaterialIcon } from "@/components/admin/material-icon";
 import {
@@ -5,6 +6,7 @@ import {
   faqs,
   footerColumns,
   navItems,
+  registrationStores,
   testimonials
 } from "@/content/site-config";
 
@@ -205,26 +207,19 @@ export default function Home() {
               <h2 className="text-3xl font-black tracking-tight text-white md:text-4xl">
                 Pronto para comecar?
               </h2>
-              <p className="mt-4 max-w-md text-sm leading-7 text-white/65 md:text-base">
-                Baixe o app, conclua o cadastro e entre em uma operacao pensada
-                para acelerar sua rotina com mais clareza e resultado.
-              </p>
-              <div className="mt-8 flex flex-wrap gap-3">
-                <Image
-                  src="/assets/google-play-badge.png"
-                  alt="Google Play"
-                  width={170}
-                  height={50}
-                  className="h-auto w-[160px]"
-                />
-                <Image
-                  src="/assets/app-store-badge.png"
-                  alt="App Store"
-                  width={170}
-                  height={50}
-                  className="h-auto w-[160px]"
-                />
-              </div>
+              {(["driver", "passenger"] as const).map(role => {
+                const stores = registrationStores[role].filter(store => store.href);
+                const name = role === "driver" ? "Motorista" : "Passageiro";
+                return <div key={role} className="mt-5">
+                  <h3 className="text-lg font-bold">TMJ {name}</h3>
+                  <RegistrationStatus role={role} />
+                  {stores.length > 0 && <div className="mt-3 flex flex-wrap gap-3">
+                    {stores.map(store => <a key={store.label} href={store.href} className="rounded-lg border border-white/30 px-3 py-2 text-sm font-semibold">
+                      {store.label} · {name}
+                    </a>)}
+                  </div>}
+                </div>;
+              })}
             </div>
 
             <div className="flex items-end justify-center gap-4 overflow-hidden">
