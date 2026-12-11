@@ -14,8 +14,8 @@ import {
 
 const profiles = { passenger: "Passageiro", driver: "Motorista" } as const;
 const modes = {
-  invite_only: { label: "Somente por convite", hint: "Exige um código válido para criar uma conta." },
-  open: { label: "Cadastro aberto", hint: "Permite cadastro sem código. A aprovação do motorista continua obrigatória." },
+  invite_only: { label: "Somente por convite", hint: "Exige um código válido para criar uma conta. Contas existentes mantêm o acesso." },
+  open: { label: "Cadastro aberto", hint: "Libera novas contas sem código. A análise de motoristas continua obrigatória." },
   paused: { label: "Cadastro pausado", hint: "Impede novas contas, mesmo com convite. Contas existentes não mudam." },
 } as const;
 const inviteStatuses = { available: "Disponível", used: "Usado", revoked: "Revogado", expired: "Expirado" };
@@ -103,16 +103,37 @@ function ProfileSettings({ role, section, onNavigationState }: {
           setNotice("Modo de cadastro atualizado.");
         });
       }}>
-        <fieldset className="grid gap-3 md:grid-cols-3" disabled={busy}>
-          <legend className="sr-only">Escolha um modo de cadastro</legend>
-          {(Object.keys(modes) as RegistrationMode[]).map(value => (
-            <label key={value} className="flex cursor-pointer items-start gap-3 rounded-xl border border-[color:var(--tmj-border)] p-3 text-[color:var(--tmj-navy)]">
-              <input className="mt-1 accent-[#cf2f7d]" type="radio" name="registration-mode"
-                value={value} checked={mode === value} onChange={() => setMode(value)} />
-              <span><strong className="block">{modes[value].label}</strong>
-                <span className="text-sm text-[color:var(--tmj-muted)]">{modes[value].hint}</span></span>
-            </label>
-          ))}
+        <fieldset className="grid min-w-0 gap-3" disabled={busy}>
+          <legend className="sr-only">Configuração da Mala Direta e da pausa</legend>
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[color:var(--tmj-border)] p-4">
+            <div className="min-w-0 flex-1 basis-48">
+              <p id="invite-switch-title" className="text-sm font-extrabold">Mala Direta no app</p>
+              <p id="invite-switch-help" className="mt-1 text-sm text-[color:var(--tmj-muted)]">
+                {mode === "paused" ? "Retome os cadastros abaixo para escolher o modo."
+                  : mode === "invite_only" ? "Ligada no modo selecionado. Novas contas precisam de convite."
+                    : "Desligada no modo selecionado. Novas contas podem ser criadas sem convite."}
+              </p>
+            </div>
+            <button type="button" role="switch" aria-checked={mode === "invite_only"}
+              aria-labelledby="invite-switch-title" aria-describedby="invite-switch-help"
+              className={button + (mode === "invite_only" ? " !border-transparent !bg-[var(--tmj-action)] !text-white" : "")}
+              disabled={mode === "paused"} onClick={() => setMode(current => current === "invite_only" ? "open" : "invite_only")}>
+              {mode === "paused" ? "Pausado" : mode === "invite_only" ? "Ligada" : "Desligada"}
+            </button>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[color:var(--tmj-border)] bg-[var(--tmj-bg)] p-4">
+            <div className="min-w-0 flex-1 basis-48">
+              <p className="text-sm font-extrabold">Pausa de cadastros</p>
+              <p className="mt-1 text-sm text-[color:var(--tmj-muted)]">Bloqueia novas contas sem alterar o acesso de quem já usa o app.</p>
+            </div>
+            {mode === "paused" ? <div className="flex flex-wrap gap-2">
+              <button type="button" className={button} onClick={() => setMode("open")}>Retomar sem convite</button>
+              <button type="button" className={button} onClick={() => setMode("invite_only")}>Retomar com convite</button>
+            </div> : <button type="button" className={button} onClick={() => setMode("paused")}>Pausar cadastros</button>}
+          </div>
+          {policy.mode !== mode ? <p role="status" className="rounded-lg bg-[#f9edf4] px-3 py-2 text-sm text-[#81234f]">
+            Alteração não salva para {profiles[role]}: {modes[mode].label}.
+          </p> : null}
         </fieldset>
         <div className="flex flex-wrap gap-2">
           <button className={primary} disabled={busy || policy.mode === mode}>Salvar modo</button>

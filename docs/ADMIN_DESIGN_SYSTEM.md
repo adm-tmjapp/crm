@@ -112,3 +112,5 @@ sendo de consulta, sem novas operações de escrita.
 - O código continua disponível somente enquanto o lote está na tela; não é recuperável pelo histórico. Status do provedor não significa entrega na caixa de entrada. Envio indisponível não tem botão habilitado; não há disparo em lote ou tentativa automática.
 
 - O atalho **Sistema → Mala Direta** abre **Convites emitidos** no menu lateral e no menu móvel. **Configurações → Cadastro e convites** continua abrindo o **Modo de cadastro**. As duas rotas reutilizam a mesma tela.
+
+- Em **Modo de cadastro**, o controle **Mala Direta no app** liga o modo por convite e, ao desligar, volta ao cadastro aberto do perfil. A pausa é separada; retomar exige escolher com ou sem convite. Alterações só entram em vigor após Salvar modo e confirmação, sem apagar convites já emitidos nem afetar contas existentes.
