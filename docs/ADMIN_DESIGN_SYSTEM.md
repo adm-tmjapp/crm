@@ -14,7 +14,7 @@ principal por página; estados não dependem apenas de cor. Foco visível e alvo
 de toque de 44 px. Espaçamentos principais: 8, 16, 24 e 32 px. Painéis com raio
 de 12 px. Em janelas baixas, só a lista lateral tem rolagem.
 
-## Motoristas: implantação piloto
+## Operação: Motoristas, Passageiros e Corridas
 
 Desktop usa tabela com busca e filtros, e celular usa cartões com os mesmos
 campos e uma navegação expansível. Os indicadores resumem apenas os registros
@@ -22,4 +22,6 @@ carregados; não representam toda a base quando existe paginação da API.
 O atalho Revisar cadastros abre Aprovações. Bloquear, desbloquear e resetar
 continuam usando as operações existentes, estão disponíveis nos detalhes e
 pedem confirmação. Auth, endpoints, permissões e outras páginas mantêm o
-comportamento anterior.
+comportamento anterior. A mesma paleta e navegação foram estendidas a Passageiros
+e Corridas. Os filtros de Passageiros se aplicam à lista carregada. Em Corridas,
+permanecem a busca e os filtros do servidor, paginação e exportação CSV.

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import styles from "@/components/admin/admin-design.module.css";
 import { AdminPageShell } from "@/components/admin/admin-page-shell";
 import {
   AdminEmptyState,
@@ -74,23 +75,23 @@ function getStatusLabel(status?: string | null) {
 function getStatusTone(status?: string | null) {
   switch (status) {
     case "completed":
-      return "bg-[#03271c] text-[#19db90]";
+      return "bg-emerald-50 text-emerald-800";
     case "ongoing":
-      return "bg-[#10233f] text-[#6da3ff]";
+      return "bg-blue-50 text-blue-800";
     case "accepted":
-      return "bg-[#27193b] text-[#c88fff]";
+      return "bg-violet-50 text-violet-800";
     case "canceled":
-      return "bg-[#331619] text-[#ff8b96]";
+      return "bg-rose-50 text-rose-800";
     default:
-      return "bg-[#2a220f] text-[#ffc857]";
+      return "bg-amber-50 text-amber-900";
   }
 }
 
 function DetailRow({ label, value }: { label: string; value?: string | number | null }) {
   return (
-    <div className="rounded-2xl border border-white/10 bg-black/40 px-4 py-3">
-      <p className="text-[11px] uppercase tracking-[0.18em] text-[#8ea0bd]">{label}</p>
-      <p className="mt-2 text-sm text-white">{value || "-"}</p>
+    <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">
+      <p className="text-[11px] uppercase tracking-[0.18em] text-slate-600">{label}</p>
+      <p className="mt-2 text-sm text-[#132238]">{value || "-"}</p>
     </div>
   );
 }
@@ -292,42 +293,43 @@ export default function AdminRidesPage() {
   }
 
   return (
-    <AdminPageShell
+    <AdminPageShell variant="operational"
       title="Corridas"
-      description="Operação em tempo administrativo, com filtros reais, paginação e detalhamento da jornada."
+      description="Acompanhe o andamento das corridas, filtre a operação e consulte os detalhes."
     >
-      {error ? <AdminErrorState message={error} /> : null}
+      {error ? <AdminErrorState light message={error} /> : null}
 
       <>
-          <div className="grid gap-3 md:grid-cols-5">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
             {rideStatuses.map((status) => (
               <button
                 key={status}
                 type="button"
+                aria-pressed={statusFilter === status}
                 onClick={() => {
                   setStatusFilter(statusFilter === status ? "ALL" : status);
                   setPage(1);
                 }}
                 className={`rounded-2xl border px-4 py-4 text-left transition ${
                   statusFilter === status
-                    ? "border-[#d43182] bg-[#231118]"
-                    : "border-white/10 bg-[#111111] hover:border-white/20"
+                    ? "border-[#C4146B] bg-pink-50"
+                    : "border-slate-200 bg-white hover:border-slate-300"
                 }`}
               >
-                <div className="text-[11px] uppercase tracking-[0.18em] text-[#8ea0bd]">
+                <div className="text-[11px] uppercase tracking-[0.18em] text-slate-600">
                   {getStatusLabel(status)}
                 </div>
-                <div className="mt-2 text-[28px] font-semibold leading-none text-white">
+                <div className="mt-2 text-[28px] font-semibold leading-none text-[#132238]">
                   {summary[status] || 0}
                 </div>
               </button>
             ))}
           </div>
 
-          <section className="mt-5 rounded-[24px] border border-white/10 bg-[#111111] p-5">
-            <div className="grid gap-4 xl:grid-cols-[1.2fr_0.7fr_0.7fr_auto]">
+          <section className="rounded-xl border border-slate-200 bg-white p-4">
+            <div className={styles.rideFilters}>
               <label className="block">
-                <span className="mb-2 block text-[11px] font-medium uppercase tracking-[0.08em] text-[#9aa8c1]">
+                <span className="mb-2 block text-[11px] font-medium uppercase tracking-[0.08em] text-slate-600">
                   Buscar corrida
                 </span>
                 <input
@@ -338,12 +340,12 @@ export default function AdminRidesPage() {
                     setPage(1);
                   }}
                   placeholder="ID, passageiro, motorista ou endereço"
-                  className="w-full rounded-xl border border-white/10 bg-black px-3.5 py-3 text-[13px] text-white outline-none placeholder:text-[#5f6d83]"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-[13px] text-[#132238] outline-none placeholder:text-slate-500"
                 />
               </label>
 
               <label className="block">
-                <span className="mb-2 block text-[11px] font-medium uppercase tracking-[0.08em] text-[#9aa8c1]">
+                <span className="mb-2 block text-[11px] font-medium uppercase tracking-[0.08em] text-slate-600">
                   Status
                 </span>
                 <select
@@ -352,7 +354,7 @@ export default function AdminRidesPage() {
                     setStatusFilter(event.target.value);
                     setPage(1);
                   }}
-                  className="w-full rounded-xl border border-white/10 bg-black px-3.5 py-3 text-[13px] text-white outline-none"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-[13px] text-[#132238] outline-none"
                 >
                   <option value="ALL">Todos</option>
                   {rideStatuses.map((status) => (
@@ -364,7 +366,7 @@ export default function AdminRidesPage() {
               </label>
 
               <label className="block">
-                <span className="mb-2 block text-[11px] font-medium uppercase tracking-[0.08em] text-[#9aa8c1]">
+                <span className="mb-2 block text-[11px] font-medium uppercase tracking-[0.08em] text-slate-600">
                   Pagamento
                 </span>
                 <select
@@ -373,7 +375,7 @@ export default function AdminRidesPage() {
                     setPaymentFilter(event.target.value);
                     setPage(1);
                   }}
-                  className="w-full rounded-xl border border-white/10 bg-black px-3.5 py-3 text-[13px] text-white outline-none"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-[13px] text-[#132238] outline-none"
                 >
                   <option value="ALL">Todos</option>
                   {paymentMethods.map((method) => (
@@ -385,7 +387,7 @@ export default function AdminRidesPage() {
               </label>
 
               <label className="block">
-                <span className="mb-2 block text-[11px] font-medium uppercase tracking-[0.08em] text-[#9aa8c1]">
+                <span className="mb-2 block text-[11px] font-medium uppercase tracking-[0.08em] text-slate-600">
                   Data Início
                 </span>
                 <input
@@ -395,12 +397,12 @@ export default function AdminRidesPage() {
                     setStartDate(e.target.value);
                     setPage(1);
                   }}
-                  className="w-full rounded-xl border border-white/10 bg-black px-3.5 py-2.5 text-[13px] text-white outline-none focus:border-[#d43182]"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-[13px] text-[#132238] outline-none focus:border-[#C4146B]"
                 />
               </label>
 
               <label className="block">
-                <span className="mb-2 block text-[11px] font-medium uppercase tracking-[0.08em] text-[#9aa8c1]">
+                <span className="mb-2 block text-[11px] font-medium uppercase tracking-[0.08em] text-slate-600">
                   Data Fim
                 </span>
                 <input
@@ -410,11 +412,11 @@ export default function AdminRidesPage() {
                     setEndDate(e.target.value);
                     setPage(1);
                   }}
-                  className="w-full rounded-xl border border-white/10 bg-black px-3.5 py-2.5 text-[13px] text-white outline-none focus:border-[#d43182]"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-[13px] text-[#132238] outline-none focus:border-[#C4146B]"
                 />
               </label>
 
-              <div className="flex items-end gap-2">
+              <div className={styles.rideFilterActions}>
                 <button
                   type="button"
                   onClick={() => {
@@ -425,7 +427,7 @@ export default function AdminRidesPage() {
                     setEndDate("");
                     setPage(1);
                   }}
-                  className="rounded-xl border border-white/10 px-4 py-3 text-sm font-medium text-white transition hover:bg-white/5"
+                  className="rounded-xl border border-slate-200 px-4 py-3 text-sm font-medium text-[#132238] transition hover:bg-slate-50"
                 >
                   Limpar
                 </button>
@@ -433,7 +435,7 @@ export default function AdminRidesPage() {
                   type="button"
                   onClick={() => handleDelete(selectedIds)}
                   disabled={!selectedIds.length || busyAction === "DELETING"}
-                  className="rounded-xl bg-[#2c1013] px-4 py-3 text-sm font-medium text-[#ff7b8a] transition hover:brightness-110 disabled:opacity-50"
+                  className="rounded-xl bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800 transition hover:brightness-110 disabled:opacity-50"
                 >
                   Remover
                 </button>
@@ -441,25 +443,25 @@ export default function AdminRidesPage() {
                   type="button"
                   onClick={handleExportCSV}
                   disabled={!items.length}
-                  className="flex items-center gap-2 rounded-xl bg-white/5 px-4 py-3 text-sm font-medium text-white transition hover:bg-white/10 disabled:opacity-50"
+                  className="flex items-center gap-2 rounded-xl bg-[#C4146B] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#A9105C] disabled:opacity-50"
                 >
-                  <MaterialIcon name="download" className="h-4 w-4" />
-                  CSV
+                  <span aria-hidden="true">↓</span>
+                  Exportar CSV
                 </button>
               </div>
             </div>
 
-            <div className="mt-4 flex flex-wrap items-center gap-4 text-[13px] text-[#8ea0bd]">
+            <div className="mt-4 flex flex-wrap items-center gap-4 text-[13px] text-slate-600">
               <span>
-                Exibindo <span className="text-white">{items.length}</span> de{" "}
-                <span className="text-white">{total}</span> corridas
+                Exibindo <span className="text-[#132238]">{items.length}</span> de{" "}
+                <span className="text-[#132238]">{total}</span> corridas
               </span>
               <span>
-                Selecionadas: <span className="text-white">{selectedIds.length}</span>
+                Selecionadas: <span className="text-[#132238]">{selectedIds.length}</span>
               </span>
               <span>
-                Página <span className="text-white">{page}</span> de{" "}
-                <span className="text-white">{totalPages}</span>
+                Página <span className="text-[#132238]">{page}</span> de{" "}
+                <span className="text-[#132238]">{totalPages}</span>
               </span>
             </div>
           </section>
@@ -467,26 +469,27 @@ export default function AdminRidesPage() {
 
       {loading && !items.length ? (
         <div className="mt-5">
-          <AdminLoadingState label="Carregando corridas..." />
+          <AdminLoadingState light label="Carregando corridas..." />
         </div>
       ) : null}
 
       {!loading && !items.length ? (
         <div className="mt-5">
-          <AdminEmptyState label="Nenhuma corrida encontrada." />
+          <AdminEmptyState light label="Nenhuma corrida encontrada." />
         </div>
       ) : null}
 
       {items.length ? (
         <div className={`transition-opacity duration-200 ${loading ? "opacity-50 pointer-events-none" : "opacity-100"}`}>
-          <div className="mt-5 overflow-hidden rounded-[24px] border border-white/10 bg-[#111111]">
-            <div className="hidden grid-cols-[0.3fr_1.2fr_1fr_0.8fr_0.8fr_0.8fr_1fr] gap-4 border-b border-white/10 px-5 py-4 text-[11px] uppercase tracking-[0.18em] text-[#8ea0bd] lg:grid">
+          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+            <div className="hidden grid-cols-[0.3fr_1.2fr_1fr_0.8fr_0.8fr_0.8fr_1fr] gap-4 border-b border-slate-200 px-5 py-4 text-[11px] uppercase tracking-[0.18em] text-slate-600 lg:grid">
               <label className="flex items-center justify-center">
                 <input
                   type="checkbox"
                   checked={allSelected}
                   onChange={toggleSelectAll}
-                  className="h-4 w-4 rounded border-white/20 bg-black"
+                  aria-label="Selecionar todas as corridas nesta página"
+                  className="h-4 w-4 rounded border-slate-300 bg-slate-50"
                 />
               </label>
               <span>Passageiro</span>
@@ -497,7 +500,7 @@ export default function AdminRidesPage() {
               <span>Ações</span>
             </div>
 
-            <div className="divide-y divide-white/10">
+            <div className="divide-y divide-slate-200">
               {items.map((ride) => (
                 <div key={ride.id} className="px-4 py-4 lg:px-5">
                   <div className="grid gap-4 lg:grid-cols-[0.3fr_1.2fr_1fr_0.8fr_0.8fr_0.8fr_1fr] lg:items-center">
@@ -506,27 +509,28 @@ export default function AdminRidesPage() {
                         type="checkbox"
                         checked={selectedIds.includes(ride.id)}
                         onChange={() => toggleSelection(ride.id)}
-                        className="h-4 w-4 rounded border-white/20 bg-black"
+                        aria-label={`Selecionar corrida de ${getPassengerDisplayName(ride)}`}
+                        className="h-4 w-4 rounded border-slate-300 bg-slate-50"
                       />
                     </label>
 
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-white">
+                      <p className="truncate text-sm font-semibold text-[#132238]">
                         {getPassengerDisplayName(ride)}
                       </p>
-                      <p className="mt-1 truncate text-xs text-[#708099]">
+                      <p className="mt-1 truncate text-xs text-slate-600">
                         {getPassengerSecondaryId(ride)}
                       </p>
-                      <p className="mt-1 truncate text-xs text-[#708099]">
+                      <p className="mt-1 truncate text-xs text-slate-600">
                         {ride.locations?.pickupAddress || "Sem origem informada"}
                       </p>
                     </div>
 
                     <div className="min-w-0">
-                      <p className="truncate text-sm text-white">
+                      <p className="truncate text-sm text-[#132238]">
                         {ride.driver?.name || "Sem motorista"}
                       </p>
-                      <p className="mt-1 truncate text-xs text-[#708099]">
+                      <p className="mt-1 truncate text-xs text-slate-600">
                         {ride.vehicle?.model || "Sem veículo"}
                       </p>
                     </div>
@@ -539,9 +543,9 @@ export default function AdminRidesPage() {
                       </span>
                     </div>
 
-                    <div className="text-sm text-[#cfd6e4]">{ride.paymentMethod || "-"}</div>
+                    <div className="text-sm text-slate-700">{ride.paymentMethod || "-"}</div>
 
-                    <div className="text-sm font-semibold text-white">
+                    <div className="text-sm font-semibold text-[#132238]">
                       {formatMoney(getRideTotalAmount(ride), getRideCurrency(ride))}
                     </div>
 
@@ -549,7 +553,7 @@ export default function AdminRidesPage() {
                       <button
                         type="button"
                         onClick={() => handleOpenDetails(ride.id)}
-                        className="rounded-xl border border-white/10 px-3 py-2 text-xs font-medium text-white transition hover:bg-white/5"
+                        className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-[#132238] transition hover:bg-slate-50"
                       >
                         Detalhes
                       </button>
@@ -557,14 +561,14 @@ export default function AdminRidesPage() {
                         type="button"
                         onClick={() => handleDelete([ride.id])}
                         disabled={busyAction === ride.id}
-                        className="rounded-xl bg-[#2c1013] px-3 py-2 text-xs font-medium text-[#ff7b8a] transition hover:brightness-110 disabled:opacity-50"
+                        className="rounded-xl bg-rose-50 px-3 py-2 text-xs font-medium text-rose-800 transition hover:brightness-110 disabled:opacity-50"
                       >
                         Remover
                       </button>
                     </div>
                   </div>
 
-                  <div className="mt-3 grid gap-2 text-xs text-[#8ea0bd] lg:hidden">
+                  <div className="mt-3 grid gap-2 text-xs text-slate-600 lg:hidden">
                     <div className="flex items-center justify-between">
                       <span>Status</span>
                       <span>{getStatusLabel(ride.status)}</span>
@@ -588,18 +592,18 @@ export default function AdminRidesPage() {
               type="button"
               onClick={() => setPage((current) => Math.max(1, current - 1))}
               disabled={page === 1}
-              className="rounded-xl border border-white/10 px-4 py-2 text-sm text-white transition hover:bg-white/5 disabled:opacity-40"
+              className="rounded-xl border border-slate-200 px-4 py-2 text-sm text-[#132238] transition hover:bg-slate-50 disabled:opacity-40"
             >
               Página anterior
             </button>
-            <div className="text-sm text-[#8ea0bd]">
-              {page} / <span className="text-white">{totalPages}</span>
+            <div className="text-sm text-slate-600">
+              {page} / <span className="text-[#132238]">{totalPages}</span>
             </div>
             <button
               type="button"
               onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
               disabled={page >= totalPages}
-              className="rounded-xl border border-white/10 px-4 py-2 text-sm text-white transition hover:bg-white/5 disabled:opacity-40"
+              className="rounded-xl border border-slate-200 px-4 py-2 text-sm text-[#132238] transition hover:bg-slate-50 disabled:opacity-40"
             >
               Próxima página
             </button>
@@ -609,13 +613,13 @@ export default function AdminRidesPage() {
 
       {detailRideId ? (
         <div className="fixed inset-0 z-50 bg-black/75 px-4 py-6 backdrop-blur-sm">
-          <div className="mx-auto flex h-full max-w-6xl flex-col overflow-hidden rounded-[28px] border border-white/10 bg-[#0d0d0d] shadow-[0_30px_80px_rgba(0,0,0,0.45)]">
-            <div className="flex items-center justify-between border-b border-white/10 px-6 py-5">
+          <div className="mx-auto flex h-full max-w-6xl flex-col overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-[0_30px_80px_rgba(0,0,0,0.45)]">
+            <div className="flex items-center justify-between border-b border-slate-200 px-6 py-5">
               <div>
-                <p className="text-xs uppercase tracking-[0.18em] text-[#8ea0bd]">
+                <p className="text-xs uppercase tracking-[0.18em] text-slate-600">
                   Detalhamento da corrida
                 </p>
-                <h2 className="mt-2 text-2xl font-semibold text-white">
+                <h2 className="mt-2 text-2xl font-semibold text-[#132238]">
                   {detail?.id || detailRideId}
                 </h2>
               </div>
@@ -626,16 +630,16 @@ export default function AdminRidesPage() {
                   setDetail(null);
                   setDetailError("");
                 }}
-                className="rounded-2xl border border-white/10 p-3 text-white transition hover:bg-white/5"
+                className="rounded-2xl border border-slate-200 p-3 text-[#132238] transition hover:bg-slate-50"
               >
                 <MaterialIcon name="close" className="h-5 w-5" />
               </button>
             </div>
 
             <div className="min-h-0 flex-1 overflow-y-auto px-6 py-6">
-              {detailError ? <AdminErrorState message={detailError} /> : null}
+              {detailError ? <AdminErrorState light message={detailError} /> : null}
               {detailLoading ? (
-                <AdminLoadingState label="Carregando detalhes da corrida..." />
+                <AdminLoadingState light label="Carregando detalhes da corrida..." />
               ) : null}
 
               {!detailLoading && detail ? (
@@ -648,8 +652,8 @@ export default function AdminRidesPage() {
                   </section>
 
                   <section className="grid gap-6 xl:grid-cols-2">
-                    <div className="rounded-[24px] border border-white/10 bg-[#111111] p-5">
-                      <h3 className="text-lg font-semibold text-white">Passageiro</h3>
+                    <div className="rounded-[24px] border border-slate-200 bg-white p-5">
+                      <h3 className="text-lg font-semibold text-[#132238]">Passageiro</h3>
                       <div className="mt-4 grid gap-3">
                         <DetailRow label="Nome" value={detail.passenger?.name} />
                         <DetailRow label="ID" value={detail.passenger?.id} />
@@ -659,8 +663,8 @@ export default function AdminRidesPage() {
                       </div>
                     </div>
 
-                    <div className="rounded-[24px] border border-white/10 bg-[#111111] p-5">
-                      <h3 className="text-lg font-semibold text-white">Motorista</h3>
+                    <div className="rounded-[24px] border border-slate-200 bg-white p-5">
+                      <h3 className="text-lg font-semibold text-[#132238]">Motorista</h3>
                       <div className="mt-4 grid gap-3">
                         <DetailRow label="Nome" value={detail.driver?.name} />
                         <DetailRow label="ID" value={detail.driver?.id} />
@@ -673,10 +677,10 @@ export default function AdminRidesPage() {
                   </section>
 
                   <section className="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
-                    <div className="rounded-[24px] border border-white/10 bg-[#111111] p-5">
+                    <div className="rounded-[24px] border border-slate-200 bg-white p-5">
                       <div className="flex items-center justify-between">
-                        <h3 className="text-lg font-semibold text-white">Tracking e status</h3>
-                        <span className="text-sm text-[#8ea0bd]">
+                        <h3 className="text-lg font-semibold text-[#132238]">Tracking e status</h3>
+                        <span className="text-sm text-slate-600">
                           {detail.timeline?.length || 0} eventos
                         </span>
                       </div>
@@ -684,14 +688,14 @@ export default function AdminRidesPage() {
                         {(detail.timeline || []).map((item) => (
                           <div
                             key={item.key}
-                            className="flex items-center justify-between rounded-2xl border border-white/10 bg-black/30 px-4 py-3"
+                            className="flex items-center justify-between rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3"
                           >
                             <div className="flex items-center gap-3">
                               <span
                                 className={`flex h-8 w-8 items-center justify-center rounded-full ${
                                   item.done
-                                    ? "bg-[#03271c] text-[#0bd38a]"
-                                    : "bg-white/5 text-[#8ea0bd]"
+                                    ? "bg-emerald-50 text-emerald-800"
+                                    : "bg-slate-50 text-slate-600"
                                 }`}
                               >
                                 <MaterialIcon
@@ -700,18 +704,18 @@ export default function AdminRidesPage() {
                                 />
                               </span>
                               <div>
-                                <p className="text-sm font-medium text-white">{item.label}</p>
-                                <p className="text-xs text-[#8ea0bd]">{item.key}</p>
+                                <p className="text-sm font-medium text-[#132238]">{item.label}</p>
+                                <p className="text-xs text-slate-600">{item.key}</p>
                               </div>
                             </div>
-                            <p className="text-sm text-[#cfd6e4]">{formatDateTime(item.at)}</p>
+                            <p className="text-sm text-slate-700">{formatDateTime(item.at)}</p>
                           </div>
                         ))}
                       </div>
                     </div>
 
-                    <div className="rounded-[24px] border border-white/10 bg-[#111111] p-5">
-                      <h3 className="text-lg font-semibold text-white">Valores</h3>
+                    <div className="rounded-[24px] border border-slate-200 bg-white p-5">
+                      <h3 className="text-lg font-semibold text-[#132238]">Valores</h3>
                       <div className="mt-4 grid gap-3">
                         <DetailRow
                           label="Total"
@@ -750,8 +754,8 @@ export default function AdminRidesPage() {
                   </section>
 
                   <section className="grid gap-6 xl:grid-cols-2">
-                    <div className="rounded-[24px] border border-white/10 bg-[#111111] p-5">
-                      <h3 className="text-lg font-semibold text-white">Origem e destino</h3>
+                    <div className="rounded-[24px] border border-slate-200 bg-white p-5">
+                      <h3 className="text-lg font-semibold text-[#132238]">Origem e destino</h3>
                       <div className="mt-4 grid gap-3">
                         <DetailRow label="Origem" value={detail.locations?.pickup?.address} />
                         <DetailRow
@@ -777,8 +781,8 @@ export default function AdminRidesPage() {
                       </div>
                     </div>
 
-                    <div className="rounded-[24px] border border-white/10 bg-[#111111] p-5">
-                      <h3 className="text-lg font-semibold text-white">Pagamento e rota</h3>
+                    <div className="rounded-[24px] border border-slate-200 bg-white p-5">
+                      <h3 className="text-lg font-semibold text-[#132238]">Pagamento e rota</h3>
                       <div className="mt-4 grid gap-3">
                         <DetailRow
                           label="Distância"
@@ -796,18 +800,18 @@ export default function AdminRidesPage() {
                         <DetailRow label="Observações" value={detail.notes} />
                       </div>
                     </div>
-                    <div className="rounded-[24px] border border-white/10 bg-[#111111] p-5">
-                      <h3 className="text-lg font-semibold text-white">Mapa e Ações</h3>
+                    <div className="rounded-[24px] border border-slate-200 bg-white p-5">
+                      <h3 className="text-lg font-semibold text-[#132238]">Mapa e Ações</h3>
                       <div className="mt-4 space-y-4">
-                        <div className="aspect-video w-full overflow-hidden rounded-2xl border border-white/10 bg-black/40">
+                        <div className="aspect-video w-full overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
                           <div className="flex h-full flex-col items-center justify-center p-4 text-center">
-                            <MaterialIcon name="map" className="mb-2 h-8 w-8 text-[#8ea0bd]" />
-                            <p className="text-xs text-[#8ea0bd]">Visualize o trajeto no Google Maps</p>
+                            <MaterialIcon name="map" className="mb-2 h-8 w-8 text-slate-600" />
+                            <p className="text-xs text-slate-600">Visualize o trajeto no Google Maps</p>
                             <a
                               href={`https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(detail.locations?.pickup?.address || "")}&destination=${encodeURIComponent(detail.locations?.destination?.address || "")}`}
                               target="_blank"
                               rel="noreferrer"
-                              className="mt-2 text-sm font-semibold text-[#d43182] hover:underline"
+                              className="mt-2 text-sm font-semibold text-[#a41159] hover:underline"
                             >
                               Abrir Trajeto Completo ↗
                             </a>
@@ -819,7 +823,7 @@ export default function AdminRidesPage() {
                             type="button"
                             onClick={() => handleReassignDriver(detail.id)}
                             disabled={busyAction === "REASSIGNING"}
-                            className="w-full rounded-2xl border border-white/10 bg-white/5 py-3 text-sm font-semibold text-white transition hover:bg-white/10 disabled:opacity-50"
+                            className="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3 text-sm font-semibold text-[#132238] transition hover:bg-slate-100 disabled:opacity-50"
                           >
                             Trocar Motorista
                           </button>
@@ -827,7 +831,7 @@ export default function AdminRidesPage() {
                             type="button"
                             onClick={() => handleCancelRide(detail.id)}
                             disabled={busyAction === "CANCELING"}
-                            className="w-full rounded-2xl bg-[#2c1013] py-3 text-sm font-semibold text-[#ff7b8a] transition hover:brightness-110 disabled:opacity-50"
+                            className="w-full rounded-2xl bg-rose-50 py-3 text-sm font-semibold text-rose-800 transition hover:brightness-110 disabled:opacity-50"
                           >
                             Cancelar Corrida
                           </button>

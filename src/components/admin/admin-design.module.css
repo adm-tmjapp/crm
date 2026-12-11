@@ -108,3 +108,12 @@
   .driverTable td[data-label] { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .driverTable td[data-label]::before { content: attr(data-label); color: var(--tmj-muted); font-size: 11px; }
 }
+.rideFilters { display: grid; gap: 12px; grid-template-columns: minmax(0,1fr); }
+.rideFilterActions { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (min-width: 600px) {
+  .rideFilters { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (min-width: 1180px) {
+  .rideFilters { grid-template-columns: minmax(160px,2fr) repeat(4,minmax(100px,1fr)); }
+  .rideFilterActions { grid-column: 1 / -1; justify-content: flex-end; }
+}

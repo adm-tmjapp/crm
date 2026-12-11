@@ -1,12 +1,31 @@
+import styles from "./admin-design.module.css";
+
 export function AdminPageShell({
   title,
   description,
+  variant,
   children
 }: Readonly<{
   title: string;
   description: string;
+  variant?: "operational";
   children: React.ReactNode;
 }>) {
+  if (variant === "operational") {
+    return (
+      <div className={styles.page}>
+        <div className={styles.pageHeading}>
+          <div>
+            <p className={styles.eyebrow}>Gestão operacional</p>
+            <h1>{title}</h1>
+            <p className={styles.description}>{description}</p>
+          </div>
+        </div>
+        {children}
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <div>

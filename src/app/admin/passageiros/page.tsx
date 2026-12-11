@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import styles from "@/components/admin/admin-design.module.css";
 import { AdminPageShell } from "@/components/admin/admin-page-shell";
 import {
   AdminEmptyState,
@@ -102,7 +103,7 @@ export default function AdminPassengersPage() {
 
   if (detailsLoading || detailsError || selectedPassenger) {
     return (
-      <AdminPageShell
+      <AdminPageShell variant="operational"
         title="Detalhes do passageiro"
         description="Visão completa para atendimento, segurança e acompanhamento operacional."
       >
@@ -120,18 +121,18 @@ export default function AdminPassengersPage() {
   }
 
   return (
-    <AdminPageShell
+    <AdminPageShell variant="operational"
       title="Passageiros"
-      description="Base real de passageiros carregada de /admin/users com filtros para busca operacional."
+      description="Consulte cadastros, histórico de viagens e dados de atendimento."
     >
-      {error ? <AdminErrorState message={error} /> : null}
-      {loading ? <AdminLoadingState label="Carregando passageiros..." /> : null}
+      {error ? <AdminErrorState light message={error} /> : null}
+      {loading ? <AdminLoadingState light label="Carregando passageiros..." /> : null}
 
       {!loading ? (
-        <section className="rounded-[24px] border border-white/10 bg-[#111111] p-5">
+        <section className="rounded-xl border border-slate-200 bg-white p-4">
           <div className="grid gap-4 xl:grid-cols-[1.3fr_0.7fr_auto]">
             <label className="block">
-              <span className="mb-2 block text-[12px] font-medium uppercase tracking-[0.08em] text-[#9aa8c1]">
+              <span className="mb-2 block text-[12px] font-medium uppercase tracking-[0.08em] text-slate-600">
                 Buscar passageiro
               </span>
               <input
@@ -139,18 +140,18 @@ export default function AdminPassengersPage() {
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="Nome, email ou telefone"
-                className="w-full rounded-xl border border-white/10 bg-black px-3.5 py-3 text-[14px] text-white outline-none placeholder:text-[#5f6d83]"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-[14px] text-[#132238] outline-none placeholder:text-slate-500"
               />
             </label>
 
             <label className="block">
-              <span className="mb-2 block text-[12px] font-medium uppercase tracking-[0.08em] text-[#9aa8c1]">
+              <span className="mb-2 block text-[12px] font-medium uppercase tracking-[0.08em] text-slate-600">
                 Status
               </span>
               <select
                 value={authStatusFilter}
                 onChange={(event) => setAuthStatusFilter(event.target.value)}
-                className="w-full rounded-xl border border-white/10 bg-black px-3.5 py-3 text-[14px] text-white outline-none"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-[14px] text-[#132238] outline-none"
               >
                 <option value="ALL">Todos</option>
                 <option value="ACTIVE">Ativos</option>
@@ -167,20 +168,20 @@ export default function AdminPassengersPage() {
                   setQuery("");
                   setAuthStatusFilter("ALL");
                 }}
-                className="w-full rounded-xl border border-white/10 px-4 py-3 text-sm font-medium text-white transition hover:bg-white/5"
+                className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm font-medium text-[#132238] transition hover:bg-slate-50"
               >
                 Limpar
               </button>
             </div>
           </div>
 
-          <div className="mt-4 flex flex-wrap items-center gap-3 text-[13px] text-[#8ea0bd]">
+          <div className="mt-4 flex flex-wrap items-center gap-3 text-[13px] text-slate-600">
             <span>
-              Exibindo <span className="text-white">{filteredItems.length}</span> de{" "}
-              <span className="text-white">{items.length}</span> passageiros
+              Exibindo <span className="text-[#132238]">{filteredItems.length}</span> de{" "}
+              <span className="text-[#132238]">{items.length}</span> passageiros carregados
             </span>
             {query ? (
-              <span className="rounded-lg bg-[#13253c] px-2.5 py-1 text-[#8fb4f2]">
+              <span className="rounded-lg bg-blue-50 px-2.5 py-1 text-blue-800">
                 Busca: {query}
               </span>
             ) : null}
@@ -189,61 +190,60 @@ export default function AdminPassengersPage() {
       ) : null}
 
       {!loading && !items.length ? (
-        <AdminEmptyState label="Nenhum passageiro encontrado." />
+        <AdminEmptyState light label="Nenhum passageiro encontrado." />
       ) : null}
 
       {!loading && items.length && !filteredItems.length ? (
-        <AdminEmptyState label="Nenhum passageiro encontrado com os filtros atuais." />
+        <AdminEmptyState light label="Nenhum passageiro desta lista corresponde aos filtros." />
       ) : null}
 
       {!loading && filteredItems.length ? (
-        <div className="overflow-hidden rounded-[24px] border border-white/10 bg-[#111111]">
-          <div className="overflow-x-auto">
-            <table className="min-w-[920px] w-full text-left">
+        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+          <div className={styles.tableWrap}>
+            <table className={styles.driverTable} role="table">
               <caption className="sr-only">Lista operacional de passageiros</caption>
-              <thead className="border-b border-white/10 bg-[#151515] text-[11px] uppercase tracking-[0.08em] text-[#708099]">
-                <tr>
-                  <th scope="col" className="px-5 py-4 font-medium">Passageiro</th>
-                  <th scope="col" className="px-5 py-4 font-medium">Contato</th>
-                  <th scope="col" className="px-5 py-4 font-medium">Status</th>
-                  <th scope="col" className="px-5 py-4 font-medium">Cadastro</th>
-                  <th scope="col" className="px-5 py-4 text-right font-medium">Ação</th>
+              <thead role="rowgroup" className="border-b border-slate-200 bg-slate-50 text-[11px] uppercase tracking-[0.08em] text-slate-600">
+                <tr role="row">
+                  <th scope="col" role="columnheader" className="px-5 py-4 font-medium">Passageiro</th>
+                  <th scope="col" role="columnheader" className="px-5 py-4 font-medium">Contato</th>
+                  <th scope="col" role="columnheader" className="px-5 py-4 font-medium">Status</th>
+                  <th scope="col" role="columnheader" className="px-5 py-4 font-medium">Cadastro</th>
+                  <th scope="col" role="columnheader" className="px-5 py-4 text-right font-medium">Ação</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/5">
+              <tbody role="rowgroup" className="divide-y divide-slate-200">
                 {filteredItems.map((item) => (
-                  <tr key={item.id} className="transition hover:bg-white/[0.03]">
-                    <td className="px-5 py-4">
-                      <div className="flex min-w-[230px] items-center gap-3">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#1f2d4b] text-[#9bb0d1]">
+                  <tr role="row" key={item.id} className="transition hover:bg-slate-50">
+                    <td role="cell" className="px-5 py-4">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-100 text-blue-800">
                           <MaterialIcon name="person" className="h-5 w-5" />
                         </div>
-                        <div className="min-w-0">
-                          <p className="truncate font-medium text-white">{item.name || "Passageiro sem nome"}</p>
-                          <p className="truncate text-xs text-[#708099]">ID: {item.id}</p>
+                        <div className="min-w-0 break-all">
+                          <p className="truncate font-medium text-[#132238]">{item.name || "Passageiro sem nome"}</p>
+                          <p className="truncate text-xs text-slate-600">ID: {item.id}</p>
                         </div>
                       </div>
                     </td>
-                    <td className="px-5 py-4 text-sm text-[#aebbd0]">
+                    <td role="cell" data-label="Contato" className="px-5 py-4 text-sm text-slate-700">
                       <p>{item.email || "E-mail não informado"}</p>
-                      <p className="mt-1 text-xs text-[#708099]">{item.phone || "Telefone não informado"}</p>
+                      <p className="mt-1 text-xs text-slate-600">{item.phone || "Telefone não informado"}</p>
                     </td>
-                    <td className="px-5 py-4">
-                      <span className="inline-flex rounded-xl bg-[#13253c] px-3 py-1 text-xs font-medium text-[#8fb4f2]">
+                    <td role="cell" data-label="Status" className="px-5 py-4">
+                      <span className={styles.badge + " " + (item.authStatus === "ACTIVE" ? styles.good : item.authStatus === "BLOCKED" ? styles.danger : styles.pending)}>
                         {labelForStatus(item.authStatus)}
                       </span>
                     </td>
-                    <td className="px-5 py-4 text-sm text-[#8ea0bd]">
+                    <td role="cell" data-label="Cadastro" className="px-5 py-4 text-sm text-slate-600">
                       {item.createdAt ? new Date(item.createdAt).toLocaleDateString("pt-BR") : "-"}
                     </td>
-                    <td className="px-5 py-4 text-right">
+                    <td role="cell" className="px-5 py-4 text-right">
                       <button
                         type="button"
                         onClick={() => handleOpenDetails(item)}
-                        className="inline-flex items-center gap-2 rounded-xl border border-[#c52b7d]/50 px-3 py-2 text-xs font-semibold text-[#e16aa8] transition hover:bg-[#c52b7d] hover:text-white"
+                        className="inline-flex items-center gap-2 rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold text-[#a41159] transition hover:bg-[#C4146B] hover:text-[#132238]"
                       >
-                        <MaterialIcon name="manage_search" className="h-4 w-4" />
-                        Detalhes
+                        Detalhes <span aria-hidden="true">›</span>
                       </button>
                     </td>
                   </tr>
@@ -271,18 +271,18 @@ function PassengerDetailsPanel({
 }) {
   return (
     <div className="min-h-[60vh]">
-      <section className="w-full rounded-[28px] border border-white/10 bg-[#101010] p-5 shadow-2xl md:p-7">
-        <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-5">
+      <section className="w-full rounded-[28px] border border-slate-200 bg-white p-5 shadow-2xl md:p-7">
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-5">
           <div>
-            <p className="text-xs font-medium uppercase tracking-[0.12em] text-[#c52b7d]">Atendimento CRM · Passageiros</p>
-            <h2 className="mt-1 text-2xl font-semibold text-white">Detalhes do passageiro</h2>
-            <p className="mt-1 text-sm text-[#8ea0bd]">Visão consolidada para suporte, segurança e acompanhamento operacional.</p>
+            <p className="text-xs font-medium uppercase tracking-[0.12em] text-[#a41159]">Atendimento CRM · Passageiros</p>
+            <h2 className="mt-1 text-2xl font-semibold text-[#132238]">Detalhes do passageiro</h2>
+            <p className="mt-1 text-sm text-slate-600">Visão consolidada para suporte, segurança e acompanhamento operacional.</p>
           </div>
-          <button type="button" onClick={onClose} className="inline-flex items-center gap-2 rounded-xl border border-white/10 px-4 py-2 text-sm font-medium text-[#b7c2d6] hover:bg-white/5" aria-label="Voltar para passageiros"><MaterialIcon name="arrow_back" className="h-5 w-5" />Voltar</button>
+          <button type="button" onClick={onClose} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50" aria-label="Voltar para passageiros"><MaterialIcon name="arrow_back" className="h-5 w-5" />Voltar</button>
         </div>
 
-        {loading ? <div className="py-16"><AdminLoadingState label="Carregando detalhes do passageiro..." /></div> : null}
-        {error ? <div className="py-8"><AdminErrorState message={error} /></div> : null}
+        {loading ? <div className="py-16"><AdminLoadingState light label="Carregando detalhes do passageiro..." /></div> : null}
+        {error ? <div className="py-8"><AdminErrorState light message={error} /></div> : null}
         {details ? <PassengerDetailsContent details={details} /> : null}
       </section>
     </div>
@@ -301,21 +301,21 @@ function PassengerDetailsContent({ details }: { details: AdminPassengerDetails }
 
   return (
     <div className="mt-6 grid gap-6">
-      <section className="grid gap-4 rounded-2xl border border-white/10 bg-[#151515] p-5 lg:grid-cols-[1.4fr_1fr]">
+      <section className="grid gap-4 rounded-2xl border border-slate-200 bg-slate-50 p-5 lg:grid-cols-[1.4fr_1fr]">
         <div>
-          <h3 className="text-xl font-semibold text-white">{details.user.name || "Passageiro sem nome"}</h3>
-          <div className="mt-3 grid gap-2 text-sm text-[#aebbd0] sm:grid-cols-2">
-            <p><span className="text-[#708099]">E-mail:</span> {details.user.email || "-"}</p>
-            <p><span className="text-[#708099]">Telefone:</span> {details.user.phone || "-"}</p>
-            <p><span className="text-[#708099]">CPF:</span> {details.user.cpfMasked || "Não disponível"}</p>
-            <p><span className="text-[#708099]">Cadastro:</span> {formatDate(details.user.createdAt)}</p>
+          <h3 className="text-xl font-semibold text-[#132238]">{details.user.name || "Passageiro sem nome"}</h3>
+          <div className="mt-3 grid gap-2 text-sm text-slate-700 sm:grid-cols-2">
+            <p><span className="text-slate-600">E-mail:</span> {details.user.email || "-"}</p>
+            <p><span className="text-slate-600">Telefone:</span> {details.user.phone || "-"}</p>
+            <p><span className="text-slate-600">CPF:</span> {details.user.cpfMasked || "Não disponível"}</p>
+            <p><span className="text-slate-600">Cadastro:</span> {formatDate(details.user.createdAt)}</p>
           </div>
         </div>
-        <div className="grid gap-2 text-sm text-[#aebbd0] sm:grid-cols-2">
-          <p><span className="text-[#708099]">Status:</span> {labelForStatus(details.user.authStatus)}</p>
-          <p><span className="text-[#708099]">E-mail verificado:</span> {details.user.emailVerified ? "Sim" : "Não"}</p>
-          <p><span className="text-[#708099]">Telefone verificado:</span> {details.user.phoneVerified ? "Sim" : "Não"}</p>
-          <p><span className="text-[#708099]">Última atividade:</span> {formatDate(details.summary.lastActivityAt)}</p>
+        <div className="grid gap-2 text-sm text-slate-700 sm:grid-cols-2">
+          <p><span className="text-slate-600">Status:</span> {labelForStatus(details.user.authStatus)}</p>
+          <p><span className="text-slate-600">E-mail verificado:</span> {details.user.emailVerified ? "Sim" : "Não"}</p>
+          <p><span className="text-slate-600">Telefone verificado:</span> {details.user.phoneVerified ? "Sim" : "Não"}</p>
+          <p><span className="text-slate-600">Última atividade:</span> {formatDate(details.summary.lastActivityAt)}</p>
         </div>
       </section>
 
@@ -328,7 +328,7 @@ function PassengerDetailsContent({ details }: { details: AdminPassengerDetails }
         <SummaryCard label="Tickets abertos" value={details.summary.openSupportTickets || 0} icon="support_agent" />
       </div>
 
-      <nav className="flex gap-2 overflow-x-auto rounded-2xl border border-white/10 bg-[#151515] p-2" aria-label="Seções do passageiro">
+      <nav className="flex gap-2 overflow-x-auto rounded-2xl border border-slate-200 bg-slate-50 p-2" aria-label="Seções do passageiro">
         {([
           ["overview", "Visão geral", "dashboard"],
           ["trips", "Corridas", "route"],
@@ -339,8 +339,9 @@ function PassengerDetailsContent({ details }: { details: AdminPassengerDetails }
           <button
             key={tab}
             type="button"
+            aria-pressed={activeTab === tab}
             onClick={() => setActiveTab(tab)}
-            className={`flex min-w-max items-center gap-2 rounded-xl px-4 py-3 text-sm font-medium transition ${activeTab === tab ? "bg-[#c52b7d] text-white" : "text-[#8ea0bd] hover:bg-white/5 hover:text-white"}`}
+            className={`flex min-w-max items-center gap-2 rounded-xl px-4 py-3 text-sm font-medium transition ${activeTab === tab ? "bg-[#C4146B] text-white" : "text-slate-600 hover:bg-slate-50 hover:text-[#132238]"}`}
           >
             <MaterialIcon name={icon} className="h-4 w-4" />
             {label}
@@ -359,10 +360,10 @@ function PassengerDetailsContent({ details }: { details: AdminPassengerDetails }
       {activeTab === "overview" || activeTab === "trips" ? (
       <DetailSection title="Corridas recentes" icon="route">
         {details.recentRides.length ? <div className="grid gap-3">{details.recentRides.map((ride) => (
-          <div key={ride.id} className="rounded-xl border border-white/10 bg-black p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2"><span className="font-medium text-white">{labelForStatus(ride.status)}</span><span className="text-sm text-[#8ea0bd]">{formatDate(ride.requestedAt)}</span></div>
-            <p className="mt-2 text-sm text-[#aebbd0]">{ride.origin || "Origem não informada"} → {ride.destination || "Destino não informado"}</p>
-            <p className="mt-2 text-xs text-[#708099]">Motorista: {ride.driver?.name || "Não informado"} · Pagamento: {ride.paymentMethod || "-"} · {formatCurrency(ride.amount)}</p>
+          <div key={ride.id} className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2"><span className="font-medium text-[#132238]">{labelForStatus(ride.status)}</span><span className="text-sm text-slate-600">{formatDate(ride.requestedAt)}</span></div>
+            <p className="mt-2 text-sm text-slate-700">{ride.origin || "Origem não informada"} → {ride.destination || "Destino não informado"}</p>
+            <p className="mt-2 text-xs text-slate-600">Motorista: {ride.driver?.name || "Não informado"} · Pagamento: {ride.paymentMethod || "-"} · {formatCurrency(ride.amount)}</p>
           </div>
         ))}</div> : <EmptyDetails label="Nenhuma corrida encontrada para este passageiro." />}
       </DetailSection>
@@ -372,12 +373,12 @@ function PassengerDetailsContent({ details }: { details: AdminPassengerDetails }
       <div className="grid gap-6">
         {activeTab === "payments" ? (
         <DetailSection title="Pagamentos" icon="payments">
-          {details.payments.length ? <div className="grid gap-2">{details.payments.map((payment) => <div key={`${payment.source}-${payment.id}`} className="rounded-xl border border-white/10 bg-black p-3 text-sm"><div className="flex justify-between gap-2 text-white"><span>{formatCurrency(payment.amount)}</span><span>{labelForStatus(payment.status)}</span></div><p className="mt-1 text-xs text-[#708099]">{payment.method || "-"} · {payment.provider || "-"} · {formatDate(payment.createdAt)}</p></div>)}</div> : <EmptyDetails label="Nenhum pagamento encontrado." />}
+          {details.payments.length ? <div className="grid gap-2">{details.payments.map((payment) => <div key={`${payment.source}-${payment.id}`} className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm"><div className="flex justify-between gap-2 text-[#132238]"><span>{formatCurrency(payment.amount)}</span><span>{labelForStatus(payment.status)}</span></div><p className="mt-1 text-xs text-slate-600">{payment.method || "-"} · {payment.provider || "-"} · {formatDate(payment.createdAt)}</p></div>)}</div> : <EmptyDetails label="Nenhum pagamento encontrado." />}
         </DetailSection>
         ) : null}
         {activeTab === "support" ? (
         <DetailSection title="Suporte" icon="support_agent">
-          {details.supportTickets.length ? <div className="grid gap-2">{details.supportTickets.map((ticket) => <div key={ticket.id} className="rounded-xl border border-white/10 bg-black p-3 text-sm"><div className="flex justify-between gap-2 text-white"><span>{ticket.subject || ticket.issueCode || "Solicitação"}</span><span>{labelForStatus(ticket.status)}</span></div><p className="mt-1 text-xs text-[#aebbd0]">{ticket.message || "Sem descrição."}</p><p className="mt-1 text-xs text-[#708099]">{formatDate(ticket.createdAt)}</p></div>)}</div> : <EmptyDetails label="Nenhum ticket de suporte encontrado." />}
+          {details.supportTickets.length ? <div className="grid gap-2">{details.supportTickets.map((ticket) => <div key={ticket.id} className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm"><div className="flex justify-between gap-2 text-[#132238]"><span>{ticket.subject || ticket.issueCode || "Solicitação"}</span><span>{labelForStatus(ticket.status)}</span></div><p className="mt-1 text-xs text-slate-700">{ticket.message || "Sem descrição."}</p><p className="mt-1 text-xs text-slate-600">{formatDate(ticket.createdAt)}</p></div>)}</div> : <EmptyDetails label="Nenhum ticket de suporte encontrado." />}
         </DetailSection>
         ) : null}
       </div>
@@ -394,17 +395,17 @@ function PassengerDetailsContent({ details }: { details: AdminPassengerDetails }
 }
 
 function SummaryCard({ label, value, icon }: { label: string; value: string | number; icon: string }) {
-  return <div className="rounded-2xl border border-white/10 bg-[#151515] p-4"><div className="flex items-center justify-between text-[#8ea0bd]"><span className="text-xs uppercase tracking-[0.08em]">{label}</span><MaterialIcon name={icon} className="h-5 w-5" /></div><p className="mt-3 text-2xl font-semibold text-white">{value}</p></div>;
+  return <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4"><div className="flex items-center justify-between text-slate-600"><span className="text-xs uppercase tracking-[0.08em]">{label}</span><MaterialIcon name={icon} className="h-5 w-5" /></div><p className="mt-3 text-2xl font-semibold text-[#132238]">{value}</p></div>;
 }
 
 function DetailSection({ title, icon, children }: { title: string; icon: string; children: ReactNode }) {
-  return <section className="rounded-2xl border border-white/10 bg-[#151515] p-5"><h3 className="mb-4 flex items-center gap-2 text-base font-semibold text-white"><MaterialIcon name={icon} className="h-5 w-5 text-[#c52b7d]" />{title}</h3>{children}</section>;
+  return <section className="rounded-2xl border border-slate-200 bg-slate-50 p-5"><h3 className="mb-4 flex items-center gap-2 text-base font-semibold text-[#132238]"><MaterialIcon name={icon} className="h-5 w-5 text-[#a41159]" />{title}</h3>{children}</section>;
 }
 
 function EmptyDetails({ label }: { label: string }) {
-  return <p className="rounded-xl border border-dashed border-white/10 p-4 text-sm text-[#708099]">{label}</p>;
+  return <p className="rounded-xl border border-dashed border-slate-200 p-4 text-sm text-slate-600">{label}</p>;
 }
 
 function AuditList({ items, emptyLabel }: { items: AdminPassengerDetails["auditHistory"]; emptyLabel: string }) {
-  return items.length ? <div className="grid gap-2">{items.map((item) => <div key={item.id} className="rounded-xl border border-white/10 bg-black p-3 text-sm"><p className="font-medium text-white">{item.action || "Evento"}</p><p className="mt-1 text-xs text-[#708099]">{item.targetType || "-"} · {formatDate(item.createdAt)}</p></div>)}</div> : <EmptyDetails label={emptyLabel} />;
+  return items.length ? <div className="grid gap-2">{items.map((item) => <div key={item.id} className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm"><p className="font-medium text-[#132238]">{item.action || "Evento"}</p><p className="mt-1 text-xs text-slate-600">{item.targetType || "-"} · {formatDate(item.createdAt)}</p></div>)}</div> : <EmptyDetails label={emptyLabel} />;
 }
