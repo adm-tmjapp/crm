@@ -1,12 +1,7 @@
 "use client";
 
-import styles from "./admin-design.module.css";
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import {
-  dashboardPeriods,
-  dashboardStats
-} from "@/content/admin/dashboard";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { MaterialIcon } from "@/components/admin/material-icon";
 import {
   approvePendingDocument,
@@ -16,570 +11,320 @@ import {
   rejectPendingVehicle,
   type DashboardData
 } from "@/services/admin-dashboard-service";
+import { listDriverWithdrawals, listPayments, listRides, listSupportTickets } from "@/services/admin-content-service";
+import styles from "./admin-dashboard.module.css";
 
-type DashboardPeriod = "monthly" | "biweekly" | "weekly";
+const periods = [
+  { key: "weekly", label: "7 dias" },
+  { key: "biweekly", label: "14 dias" },
+  { key: "monthly", label: "30 dias" }
+] as const;
+type Period = (typeof periods)[number]["key"];
+type Decision = "approve" | "reject";
+type QueueKind = "document" | "vehicle";
 
-const toneClassByStat = {
-  pink: "bg-[#fce9f2] text-[#a9105c]",
-  blue: "bg-[#eef3f8] text-[#264c79]",
-  purple: "bg-[#f1eafb] text-[#613597]",
-  amber: "bg-[#fff0d5] text-[#85530d]"
-} as const;
+const money = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+const number = new Intl.NumberFormat("pt-BR");
+const shortDate = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short", timeZone: "America/Recife" });
+const clock = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Recife" });
 
-function buildChartPath(values: number[]) {
-  if (!values.length) return "";
-
-  const width = 1000;
-  const height = 300;
-  const maxValue = Math.max(...values, 1);
-  const stepX = width / (values.length - 1);
-
-  return values
-    .map((value, index) => {
-      const x = Math.round(index * stepX);
-      const y = Math.round(20 + (height - 20) * (1 - value / maxValue));
-      return `${index === 0 ? "M" : "L"} ${x} ${y}`;
-    })
-    .join(" ");
+function dateLabel(value: string, formatter: Intl.DateTimeFormat) {
+  const date = new Date(value);
+  return Number.isNaN(date.valueOf()) ? null : formatter.format(date);
 }
 
-function formatCurrency(value: number) {
-  return new Intl.NumberFormat("pt-BR", {
-    style: "currency",
-    currency: "BRL"
-  }).format(value);
+const shortcuts = [
+  { label: "Corridas", href: "/admin/corridas", icon: "directions_car" },
+  { label: "Pagamentos", href: "/admin/pagamentos", icon: "account_balance_wallet" },
+  { label: "Saques", href: "/admin/saques-motoristas", icon: "payments" },
+  { label: "Tipos de viagem", href: "/admin/produtos", icon: "local_taxi" },
+  { label: "Tarifas", href: "/admin/tarifas", icon: "settings" },
+  { label: "Auditoria", href: "/admin/auditoria", icon: "fact_check" }
+];
+
+function Arrow() {
+  return <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M4 12h15m-6-6 6 6-6 6" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 }
 
-const statLinks = [
-  "/admin/pagamentos",
-  "/admin/motoristas",
-  "/admin/passageiros",
-  "/admin/documentos"
-] as const;
+function RevenueChart({ data }: { data: DashboardData }) {
+  const series = data.revenueSeries;
+  const hasRevenue = series.some((point) => point.value !== 0);
+  return (
+    <section className={styles.panel} aria-labelledby="tmj-revenue-title">
+      <div className={styles.sectionHeading}>
+        <div><p className={styles.eyebrow}>Desempenho</p><h2 id="tmj-revenue-title">Receita das corridas</h2><p>Valor das corridas concluídas no período, não o saldo recebido.</p></div>
+        {data.stats.completedRides > 0 && <div className={styles.ticket}><span>Valor médio</span><strong>{money.format(data.stats.averageRideValue)}</strong></div>}
+      </div>
+      {!hasRevenue ? <p className={styles.empty}>Sem receita registrada neste período.</p> : (
+        <>
+          <div className={styles.chart} style={{ gridTemplateColumns: `repeat(${series.length}, minmax(0, 1fr))` }} aria-hidden="true">
+            {series.map((point, index) => {
+              const max = Math.max(...series.map(({ value }) => Math.abs(value)), 1);
+              return (
+                <div className={styles.barGroup} key={`${point.label}-${index}`} title={`${point.label}: ${money.format(point.value)}`}>
+                  <div className={styles.barTrack}><div className={point.value < 0 ? styles.negativeBar : styles.bar} style={{ height: `${Math.max(2, Math.abs(point.value) / max * 100)}%` }} /></div>
+                  <span>{point.label}</span>
+                </div>
+              );
+            })}
+          </div>
+          <details className={styles.chartDetails}>
+            <summary>Ver valores do gráfico</summary>
+            <dl>{series.map((point, index) => <div key={`${point.label}-${index}`}><dt>{point.label}</dt><dd>{money.format(point.value)}</dd></div>)}</dl>
+          </details>
+        </>
+      )}
+    </section>
+  );
+}
 
-const operationalQueues = [
-  {
-    title: "Aprovações",
-    description: "Documentos e veículos aguardando análise.",
-    href: "/admin/documentos",
-    icon: "fact_check",
-    tone: "amber",
-    countKey: "pendingApprovals" as const
-  },
-  {
-    title: "Motoristas",
-    description: "Onboarding, cadastro e segurança de acesso.",
-    href: "/admin/motoristas",
-    icon: "person_pin",
-    tone: "blue" as const,
-    countKey: undefined
-  },
-  {
-    title: "Passageiros",
-    description: "Atendimento, histórico e alertas operacionais.",
-    href: "/admin/passageiros",
-    icon: "groups",
-    tone: "purple" as const,
-    countKey: undefined
-  },
-  {
-    title: "Corridas",
-    description: "Acompanhe status, cancelamentos e detalhes.",
-    href: "/admin/corridas",
-    icon: "directions_car",
-    tone: "blue" as const,
-    countKey: undefined
-  },
-  {
-    title: "Pagamentos",
-    description: "Pix, cartão, falhas e configurações financeiras.",
-    href: "/admin/pagamentos",
-    icon: "account_balance_wallet",
-    tone: "pink" as const,
-    countKey: undefined
-  },
-  {
-    title: "Saques",
-    description: "Analise solicitações e avance cada etapa.",
-    href: "/admin/saques-motoristas",
-    icon: "payments",
-    tone: "amber" as const,
-    countKey: undefined
-  }
-] as const;
+type Operations = {
+  pending: number | null;
+  ongoing: number | null;
+  tickets: number | null;
+  withdrawals: number | null;
+  failedPayments: number | null;
+};
 
-function ApprovalActions({
-  onApprove,
-  onReject,
-  busy
-}: {
-  onApprove: () => void;
-  onReject: () => void;
-  busy: boolean;
+function available(value: unknown) {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : null;
+}
+
+async function loadOperations(): Promise<Operations> {
+  const [rides, support, withdrawals, payments] = await Promise.allSettled([
+    listRides({ page: 1, limit: 1 }),
+    listSupportTickets({ status: "OPEN", page: 1, limit: 1 }),
+    listDriverWithdrawals({ status: "REQUESTED", page: 1, limit: 1 }),
+    listPayments({ status: "FAILED", page: 1, limit: 1 })
+  ]);
+  return {
+    pending: rides.status === "fulfilled" ? available(rides.value.summary?.pending) : null,
+    ongoing: rides.status === "fulfilled" ? available(rides.value.summary?.ongoing) : null,
+    tickets: support.status === "fulfilled" ? available(support.value.total) : null,
+    withdrawals: withdrawals.status === "fulfilled" ? available(withdrawals.value.total) : null,
+    failedPayments: payments.status === "fulfilled" ? available(payments.value.total) : null
+  };
+}
+
+function OperationsPanel({ data, loading, approvals }: { data: Operations | null; loading: boolean; approvals: number | null }) {
+  const cards = [
+    { label: "Aguardando aceite", value: data?.pending, icon: "directions_car", href: "/admin/corridas" },
+    { label: "Corridas em curso", value: data?.ongoing, icon: "local_taxi", href: "/admin/corridas" },
+    { label: "Tickets novos", value: data?.tickets, icon: "chat", href: "/admin/suporte" },
+    { label: "Saques a revisar", value: data?.withdrawals, icon: "payments", href: "/admin/saques-motoristas" },
+    { label: "Pagamentos com falha", value: data?.failedPayments, icon: "account_balance_wallet", href: "/admin/pagamentos" },
+    { label: "Aprovações pendentes", value: approvals, icon: "fact_check", href: "/admin/documentos" }
+  ];
+  return (
+    <section className={styles.operations} aria-labelledby="tmj-operations-title" aria-busy={loading}>
+      <div className={styles.sectionHeading}>
+        <div>
+          <p className={styles.eyebrow}>Central de operação</p>
+          <h2 id="tmj-operations-title">Operação agora</h2>
+          <p>Situação das filas na última consulta. O filtro de dias não muda estes números.</p>
+        </div>
+        <Link className={styles.link} href="/admin/seguranca">Ver incidentes <Arrow /></Link>
+      </div>
+      <div className={styles.operationsGrid}>
+        {cards.map(({ label, value, icon, href }) => (
+          <Link key={label} href={href} className={styles.operationCard}>
+            <span className={styles.metricLabel}><MaterialIcon name={icon} />{label}</span>
+            {value == null ? <span className={styles.metricNote}>{loading ? "Atualizando…" : "Indisponível"}</span> : <strong>{number.format(value)}</strong>}
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+type QueueItem = { id: string; name: string; detail: string };
+
+function ReviewQueue({ title, kind, href, items, busy, decide }: {
+  title: string; kind: QueueKind; href: string; items: QueueItem[]; busy: boolean;
+  decide: (kind: QueueKind, item: QueueItem, action: Decision) => void;
 }) {
   return (
-    <div className="flex items-center gap-3">
-      <button
-        onClick={onApprove}
-        aria-label="Aprovar pendência"
-        title="Aprovar pendência"
-        disabled={busy}
-        className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#e7f4ec] text-[#19613b] transition hover:brightness-110 disabled:opacity-50"
-      >
-        <MaterialIcon name="check" className="h-6 w-6" />
-      </button>
-      <button
-        onClick={onReject}
-        aria-label="Rejeitar pendência"
-        title="Rejeitar pendência"
-        disabled={busy}
-        className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#feeeee] text-[#922637] transition hover:brightness-110 disabled:opacity-50"
-      >
-        <MaterialIcon name="close" className="h-6 w-6" />
-      </button>
-    </div>
+    <section className={styles.panel} aria-labelledby={`tmj-queue-${kind}`}>
+      <div className={styles.sectionHeading}>
+        <div><h2 id={`tmj-queue-${kind}`}>{title}</h2><p>Até 5 pendências recentes</p></div>
+        <Link className={styles.link} href={href}>Ver fila <Arrow /></Link>
+      </div>
+      {items.length === 0 ? <p className={styles.empty}>Nenhum item pendente nesta fila.</p> : (
+        <ul className={styles.queue}>
+          {items.map((item) => (
+            <li key={item.id}>
+              <span className={styles.queueIcon}><MaterialIcon name={kind === "document" ? "fact_check" : "directions_car"} /></span>
+              <div className={styles.queueName}><strong>{item.name}</strong><span>{item.detail}</span></div>
+              <div className={styles.queueActions}>
+                <button type="button" disabled={busy} aria-label={`Aprovar pendência de ${item.name}`} title="Aprovar pendência"
+                  onClick={() => decide(kind, item, "approve")}><MaterialIcon name="check" /></button>
+                <button type="button" disabled={busy} aria-label={`Rejeitar pendência de ${item.name}`} title="Rejeitar pendência"
+                  onClick={() => decide(kind, item, "reject")}><MaterialIcon name="close" /></button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 
 export function AdminDashboardContent() {
-  const [data, setData] = useState<DashboardData | null>(null);
-  const [selectedPeriod, setSelectedPeriod] = useState<DashboardPeriod>("monthly");
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [busyId, setBusyId] = useState("");
+  const [period, setPeriod] = useState<Period>("monthly");
+  const [snapshot, setSnapshot] = useState<{ period: Period; data: DashboardData } | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [failure, setFailure] = useState(false);
+  const [actionNotice, setActionNotice] = useState<{ success: boolean; text: string } | null>(null);
+  const [working, setWorking] = useState(false);
+  const requestId = useRef(0);
+  const actionPending = useRef(false);
+  const [operations, setOperations] = useState<Operations | null>(null);
+  const [operationsLoading, setOperationsLoading] = useState(true);
+  const operationsId = useRef(0);
 
-  async function refresh(nextPeriod = selectedPeriod) {
-    setIsLoading(true);
-    setError("");
-
-    try {
-      const payload = await loadAdminDashboardData(nextPeriod);
-      setData(payload);
-    } catch (loadError) {
-      setError(
-        loadError instanceof Error
-          ? loadError.message
-          : "Falha ao carregar dashboard."
-      );
-    } finally {
-      setIsLoading(false);
+  const refreshOperations = useCallback(async () => {
+    const id = ++operationsId.current;
+    setOperationsLoading(true);
+    const result = await loadOperations();
+    if (id === operationsId.current) {
+      setOperations(result);
+      setOperationsLoading(false);
     }
-  }
+  }, []);
 
+  const invalidateOperations = useCallback(() => { operationsId.current++; }, []);
   useEffect(() => {
-    async function load() {
-      setIsLoading(true);
-      setError("");
+    void refreshOperations();
+    return invalidateOperations;
+  }, [refreshOperations, invalidateOperations]);
 
-      try {
-        const payload = await loadAdminDashboardData(selectedPeriod);
-        setData(payload);
-      } catch (loadError) {
-        setError(
-          loadError instanceof Error
-            ? loadError.message
-            : "Falha ao carregar dashboard."
-        );
-      } finally {
-        setIsLoading(false);
-      }
-    }
-
-    load();
-  }, [selectedPeriod]);
-
-  async function handleDocumentAction(
-    documentId: string,
-    action: "approve" | "reject"
-  ) {
-    setBusyId(documentId);
+  const refresh = useCallback(async (next: Period) => {
+    const id = ++requestId.current;
+    setLoading(true);
+    setFailure(false);
     try {
-      if (action === "approve") {
-        await approvePendingDocument(documentId);
-      } else {
-        await rejectPendingDocument(documentId);
-      }
-
-      await refresh();
-    } catch (actionError) {
-      setError(
-        actionError instanceof Error
-          ? actionError.message
-          : "Falha ao atualizar documento."
-      );
+      const result = await loadAdminDashboardData(next);
+      if (requestId.current === id) setSnapshot({ period: next, data: result });
+    } catch {
+      if (requestId.current === id) setFailure(true);
     } finally {
-      setBusyId("");
+      if (requestId.current === id) setLoading(false);
+    }
+  }, []);
+
+  const invalidatePeriod = useCallback(() => { requestId.current++; }, []);
+  useEffect(() => {
+    void refresh(period);
+    return invalidatePeriod;
+  }, [period, refresh, invalidatePeriod]);
+
+  async function decide(kind: QueueKind, item: QueueItem, action: Decision) {
+    if (actionPending.current || loading || failure) return;
+    const method = kind === "document"
+      ? action === "approve" ? approvePendingDocument : rejectPendingDocument
+      : action === "approve" ? approvePendingVehicle : rejectPendingVehicle;
+    const verb = action === "approve" ? "Aprovar" : "Rejeitar";
+    if (!window.confirm(`${verb} a pendência de ${item.name}?`)) return;
+    actionPending.current = true;
+    setWorking(true);
+    setActionNotice(null);
+    try {
+      await method(item.id);
+      setActionNotice({ success: true, text: action === "approve" ? "Pendência aprovada." : "Pendência rejeitada." });
+      await refresh(period);
+    } catch {
+      setActionNotice({ success: false, text: "Não foi possível concluir a decisão. Confira a fila antes de tentar novamente." });
+    } finally {
+      actionPending.current = false;
+      setWorking(false);
     }
   }
 
-  async function handleVehicleAction(
-    vehicleId: string,
-    action: "approve" | "reject"
-  ) {
-    setBusyId(vehicleId);
-    try {
-      if (action === "approve") {
-        await approvePendingVehicle(vehicleId);
-      } else {
-        await rejectPendingVehicle(vehicleId);
-      }
-
-      await refresh();
-    } catch (actionError) {
-      setError(
-        actionError instanceof Error
-          ? actionError.message
-          : "Falha ao atualizar veiculo."
-      );
-    } finally {
-      setBusyId("");
-    }
-  }
-
-  const revenueSeries =
-    data?.revenueSeries ||
-    Array.from({ length: 7 }, (_, index) => ({ label: `Ponto ${index + 1}`, value: 0 }));
-  const revenueValues = revenueSeries.map((point) => point.value);
-  const areaPath = `${buildChartPath(revenueValues)} L 1000 300 L 0 300 Z`;
-  const statValues = [
-    formatCurrency(data?.stats.totalRevenue || 0),
-    new Intl.NumberFormat("pt-BR").format(data?.stats.activeDrivers || 0),
-    new Intl.NumberFormat("pt-BR").format(data?.stats.totalPassengers || 0),
-    new Intl.NumberFormat("pt-BR").format(data?.stats.pendingApprovals || 0)
+  const data = snapshot?.period === period ? snapshot.data : null;
+  const start = data && dateLabel(data.period.startDate, shortDate);
+  const end = data && dateLabel(data.period.endDate, shortDate);
+  const updated = data && dateLabel(data.updatedAt, clock);
+  const count = data?.stats.pendingApprovals;
+  const metrics = data && [
+    { label: "Receita em corridas", value: money.format(data.stats.totalRevenue), note: "No período", icon: "payments", href: "/admin/pagamentos" },
+    { label: "Corridas concluídas", value: number.format(data.stats.completedRides), note: "No período", icon: "directions_car", href: "/admin/corridas" },
+    { label: "Motoristas ativos", value: number.format(data.stats.activeDrivers), note: "Contas ativas, não online", icon: "person", href: "/admin/motoristas" },
+    { label: "Passageiros cadastrados", value: number.format(data.stats.totalPassengers), note: `${number.format(data.stats.newPassengers)} novos no período`, icon: "groups", href: "/admin/passageiros" }
   ];
 
   return (
-    <div className={styles.page}>
-      <div className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
+    <div className={styles.dashboard}>
+      <header className={styles.hero}>
         <div>
-          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[color:var(--tmj-action)]">
-            Visão geral
-          </p>
-          <h1 className="mt-2 text-3xl font-bold tracking-[-0.04em] text-[color:var(--tmj-navy)]">
-            Acompanhe sua operação
-          </h1>
-          <p className="mt-2 max-w-2xl text-[15px] text-[color:var(--tmj-muted)]">
-            Veja o que precisa de atenção e acesse rapidamente as principais áreas da plataforma.
-          </p>
+          <p className={styles.heroEyebrow}><span /> TMJAPP · PAINEL DE OPERAÇÕES</p>
+          <h1>Visão geral da operação</h1>
+          <p>Desempenho das corridas, atividade da plataforma e filas que precisam de atenção.</p>
         </div>
+        <Link className={styles.heroLink} href="/admin/corridas">Acompanhar corridas <Arrow /></Link>
+      </header>
+      <OperationsPanel data={operations} loading={operationsLoading || (loading && !snapshot)} approvals={snapshot?.data.stats.pendingApprovals ?? null} />
 
-        <div className="flex flex-wrap items-center gap-3">
-          <Link
-            href="/admin/produtos"
-            className="inline-flex items-center gap-2 rounded-xl border border-[color:var(--tmj-border)] px-4 py-3 text-sm font-semibold text-[color:var(--tmj-muted)] transition hover:border-[#cf2f7d]/50 hover:bg-[#eef3f8]"
-          >
-            <MaterialIcon name="local_taxi" className="h-5 w-5" />
-            Tipos de viagem
-          </Link>
-          <Link
-            href="/admin/tarifas"
-            className="inline-flex items-center gap-2 rounded-xl border border-[color:var(--tmj-border)] px-4 py-3 text-sm font-semibold text-[color:var(--tmj-muted)] transition hover:border-[#cf2f7d]/50 hover:bg-[#eef3f8]"
-          >
-            <MaterialIcon name="payments" className="h-5 w-5" />
-            Tarifas
-          </Link>
-          <Link
-            href="/admin/documentos"
-            className="inline-flex items-center gap-2 rounded-xl border border-[color:var(--tmj-border)] px-4 py-3 text-sm font-semibold text-[color:var(--tmj-muted)] transition hover:border-[#cf2f7d]/50 hover:bg-[#eef3f8]"
-          >
-            <MaterialIcon name="fact_check" className="h-5 w-5" />
-            Aprovações
-          </Link>
-          <button
-            type="button"
-            onClick={() => refresh()}
-            disabled={isLoading}
-            className="inline-flex items-center gap-2 rounded-xl bg-[var(--tmj-action)] px-4 py-3 text-sm font-semibold text-white transition hover:brightness-110 disabled:cursor-wait disabled:opacity-60"
-          >
-            <MaterialIcon name="refresh" className="h-5 w-5" />
-            {isLoading ? "Atualizando..." : "Atualizar dados"}
+      <div className={styles.toolbar}>
+        <div className={styles.periods} role="group" aria-label="Período dos indicadores">
+          {periods.map(({ key, label }) => (
+            <button type="button" key={key} aria-pressed={period === key} disabled={working}
+              onClick={() => { if (period !== key) { setActionNotice(null); setPeriod(key); } }}>{label}</button>
+          ))}
+        </div>
+        <div className={styles.update}>
+          <p role="status">{loading ? "Atualizando indicadores…" : failure ? "Dados não atualizados" : start && end ? `${start} a ${end}${updated ? ` · Atualizado às ${updated}` : ""}` : "Período selecionado"}</p>
+          <button type="button" className={styles.secondary} disabled={loading || working || operationsLoading} onClick={() => { void refresh(period); void refreshOperations(); }}>
+            <MaterialIcon name="refresh" /> Atualizar
           </button>
         </div>
       </div>
 
-      <div className="flex min-w-0 justify-start">
-        <div className="flex flex-wrap rounded-xl border border-[color:var(--tmj-border)] bg-[#eef3f8] p-1">
-          {dashboardPeriods.map((label, index) => {
-            const periodValue =
-              index === 0 ? "monthly" : index === 1 ? "biweekly" : "weekly";
+      {failure && <p role="alert" className={styles.alert}>Não foi possível atualizar o painel. {data ? "Os dados exibidos são da última atualização." : "Tente atualizar novamente."}</p>}
+      {actionNotice && <p role={actionNotice.success ? "status" : "alert"} className={actionNotice.success ? styles.success : styles.alert}>{actionNotice.text}</p>}
+      {!data && loading && <p className={styles.empty} role="status">Carregando indicadores e pendências…</p>}
 
-            return (
-              <button
-                key={label}
-                onClick={() => setSelectedPeriod(periodValue)}
-                className={`rounded-lg px-5 py-2 text-[15px] font-semibold transition ${
-                  periodValue === selectedPeriod
-                    ? "bg-[var(--tmj-action)] text-white shadow-[0_0_0_1px_rgba(255,255,255,0.08)]"
-                    : "text-[color:var(--tmj-muted)] hover:text-[color:var(--tmj-navy)]"
-                }`}
-              >
-                {label}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      <section className="grid gap-6 xl:grid-cols-4">
-        {dashboardStats.map((stat, index) => (
-          <Link
-            key={stat.title}
-            href={statLinks[index]}
-            className="rounded-xl border border-[color:var(--tmj-border)] bg-white p-6 shadow-sm"
-          >
-            <div className="mb-7 flex items-start justify-between">
-              <div
-                className={`flex h-12 w-12 items-center justify-center rounded-2xl ${
-                  toneClassByStat[stat.tone]
-                }`}
-              >
-                <MaterialIcon name={stat.icon} className="h-6 w-6" />
-              </div>
-              {stat.badge ? (
-                <span className="text-[13px] font-medium text-[color:var(--tmj-muted)]">
-                  {index === 0
-                    ? `${Math.round(data?.trends.revenueGrowthPercent || 0)}%`
-                    : stat.badge}
-                </span>
-              ) : null}
-            </div>
-
-            <div>
-              <p className="text-[16px] text-[color:var(--tmj-muted)]">{stat.title}</p>
-              <h2 className="mt-2 text-[24px] font-bold tracking-[-0.03em] text-[color:var(--tmj-navy)]">
-                {isLoading ? "--" : statValues[index]}
-              </h2>
-              <p className="mt-2 text-xs text-[color:var(--tmj-muted)]">
-                {index === 0
-                  ? "No período selecionado"
-                  : index === 1
-                    ? "Total atual"
-                    : index === 2
-                      ? `${data?.stats.newPassengers || 0} novos no período`
-                      : "Documentos e veículos"}
-              </p>
-            </div>
-          </Link>
-        ))}
-      </section>
-
-      {error ? (
-        <div className="rounded-2xl border border-red-500/20 bg-red-500/10 px-5 py-4 text-sm text-red-800">
-          {error}
-        </div>
-      ) : null}
-
-      <section className="rounded-xl border border-[color:var(--tmj-border)] bg-white p-6">
-        <div className="flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
-          <div>
-            <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[color:var(--tmj-action)]">
-              Central de operação
-            </p>
-            <h2 className="mt-2 text-[20px] font-bold text-[color:var(--tmj-navy)]">
-              O que precisa de atenção?
-            </h2>
-            <p className="mt-1 max-w-2xl text-[13px] text-[color:var(--tmj-muted)]">
-              Acesse diretamente as filas e áreas usadas no atendimento diário.
-            </p>
-          </div>
-          <Link
-            href="/admin/auditoria"
-            className="inline-flex items-center gap-2 text-sm font-semibold text-[color:var(--tmj-action)] hover:text-[#a9105c]"
-          >
-            Ver histórico administrativo
-            <MaterialIcon name="arrow_forward" className="h-4 w-4" />
-          </Link>
-        </div>
-
-        <div className="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {operationalQueues.map((queue) => (
-            <Link
-              key={queue.title}
-              href={queue.href}
-              className="group flex min-h-[112px] items-start gap-4 rounded-2xl border border-[color:var(--tmj-border)] bg-[var(--tmj-bg)] p-4 transition hover:border-[#cf2f7d]/50 hover:bg-[#eef3f8]"
-            >
-              <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${toneClassByStat[queue.tone]}`}>
-                <MaterialIcon name={queue.icon} className="h-5 w-5" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center justify-between gap-3">
-                  <h3 className="font-semibold text-[color:var(--tmj-navy)]">{queue.title}</h3>
-                  <MaterialIcon name="arrow_forward" className="h-4 w-4 text-[color:var(--tmj-muted)] transition group-hover:text-[color:var(--tmj-action)]" />
-                </div>
-                <p className="mt-1 text-xs leading-5 text-[color:var(--tmj-muted)]">{queue.description}</p>
-                {queue.countKey === "pendingApprovals" ? (
-                  <p className="mt-2 text-xs font-semibold text-[#85530d]">
-                    {isLoading ? "--" : `${data?.stats.pendingApprovals || 0} pendência(s)`}
-                  </p>
-                ) : null}
-              </div>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      <section className="rounded-xl border border-[color:var(--tmj-border)] bg-white p-6">
-        <div className="mb-6">
-          <h2 className="text-[18px] font-bold text-[color:var(--tmj-navy)]">
-            Crescimento de Receita
-          </h2>
-          <p className="mt-1 text-[13px] text-[color:var(--tmj-muted)]">
-            Monitoramento de desempenho semanal
-          </p>
-        </div>
-
-        <div className="overflow-hidden rounded-[16px]">
-            <svg
-            viewBox="0 0 1000 360"
-            className="h-[200px] w-full sm:h-[320px]"
-            preserveAspectRatio="none"
-              role="img"
-              aria-label="Gráfico de crescimento de receita por período"
-          >
-            <defs>
-              <linearGradient id="revenueArea" x1="0" x2="0" y1="0" y2="1">
-                <stop offset="0%" stopColor="#c4146b" stopOpacity="0.28" />
-                <stop offset="100%" stopColor="#c4146b" stopOpacity="0.02" />
-              </linearGradient>
-            </defs>
-
-            {[100, 200, 300].map((line) => (
-              <line
-                key={line}
-                x1="0"
-                x2="1000"
-                y1={line - 20}
-                y2={line - 20}
-                stroke="#dce3eb"
-                strokeDasharray="5 6"
-                opacity="0.9"
-              />
+      {data && metrics && (
+        <>
+          <section className={styles.metrics} aria-label="Indicadores da operação">
+            {metrics.map((metric) => (
+              <Link key={metric.href} href={metric.href} className={styles.metric}>
+                <span className={styles.metricLabel}><MaterialIcon name={metric.icon} />{metric.label}</span>
+                <strong>{metric.value}</strong>
+                <span className={styles.metricNote}>{metric.note}</span>
+              </Link>
             ))}
+          </section>
 
-            <path d={areaPath} fill="url(#revenueArea)" />
-            <path
-              d={buildChartPath(revenueValues)}
-              fill="none"
-              stroke="#c4146b"
-              strokeWidth="5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            {revenueSeries.map((point, index) => {
-              const x = revenueSeries.length > 1 ? (index * 1000) / (revenueSeries.length - 1) : 0;
-              const maxValue = Math.max(...revenueValues, 1);
-              const y = 20 + 280 * (1 - point.value / maxValue);
-              return (
-                <circle key={`${point.label}-${index}`} cx={x} cy={y} r="7" fill="#c4146b">
-                  <title>{`${point.label}: ${formatCurrency(point.value)}`}</title>
-                </circle>
-              );
-            })}
-          </svg>
+          <div className={styles.overview}>
+            <RevenueChart data={data} />
+            <section className={styles.attention} aria-labelledby="tmj-attention-title">
+              <p className={styles.eyebrow}>Fila operacional</p>
+              <h2 id="tmj-attention-title">Precisa de atenção</h2>
+              <strong className={styles.attentionCount}>{number.format(count ?? 0)}</strong>
+              <p>{count === 1 ? "Pendência de aprovação" : "Pendências de aprovação"}</p>
+              <div className={styles.attentionLinks}>
+                <Link href="/admin/documentos">Documentos <Arrow /></Link>
+                <Link href="/admin/veiculos">Veículos <Arrow /></Link>
+              </div>
+            </section>
+          </div>
+
+          <div className={styles.review}>
+            <ReviewQueue kind="document" title="Documentos pendentes" href="/admin/documentos"
+              items={data.pendingDrivers.map((item) => ({ id: item.id, name: item.name, detail: item.documents.join(" · ") }))}
+              busy={loading || failure || working} decide={decide} />
+            <ReviewQueue kind="vehicle" title="Veículos pendentes" href="/admin/veiculos"
+              items={data.pendingVehicles.map((item) => ({ id: item.id, name: item.name, detail: item.details }))}
+              busy={loading || failure || working} decide={decide} />
+          </div>
+        </>
+      )}
+
+      <section className={styles.panel} aria-labelledby="tmj-shortcuts-title">
+        <div className={styles.sectionHeading}><div><h2 id="tmj-shortcuts-title">Acesso rápido</h2></div></div>
+        <div className={styles.shortcuts}>
+          {shortcuts.map(({ label, href, icon }) => <Link key={href} href={href}><MaterialIcon name={icon} /><span>{label}</span><Arrow /></Link>)}
         </div>
-
-        <div className="mt-2 grid grid-flow-col auto-cols-fr gap-1 px-2 text-[10px] sm:text-[13px] text-[color:var(--tmj-muted)]">
-          {revenueSeries.map((point) => (
-            <span key={point.label}>{point.label}</span>
-          ))}
-        </div>
-      </section>
-
-      <section className="grid gap-6 xl:grid-cols-2">
-        <article className="overflow-hidden rounded-xl border border-[color:var(--tmj-border)] bg-white">
-          <div className="flex items-center justify-between border-b border-[color:var(--tmj-border)] px-6 py-5">
-            <h2 className="text-[18px] font-bold text-[color:var(--tmj-navy)]">
-              Motoristas Pendentes
-            </h2>
-            <Link href="/admin/documentos" className="text-sm font-medium text-[color:var(--tmj-action)]">
-              Ver fila
-            </Link>
-          </div>
-
-          <div className="space-y-4 p-5">
-            {(data?.pendingDrivers || []).map((driver) => (
-              <div
-                key={driver.id}
-                className="flex items-center justify-between gap-4 rounded-[18px] border border-[color:var(--tmj-border)] bg-[var(--tmj-bg)] px-4 py-4"
-              >
-                <div className="flex items-center gap-5">
-                  <div className="h-12 w-12 rounded-full bg-[#eef3f8]" />
-                  <div>
-                    <h3 className="text-[16px] font-semibold text-[color:var(--tmj-navy)]">
-                      {driver.name}
-                    </h3>
-                    <div className="mt-1.5 flex flex-wrap gap-2">
-                      {driver.documents.map((document) => (
-                        <span
-                          key={document}
-                          className="rounded-lg bg-[#fce9f2] px-2.5 py-1 text-[12px] text-[#a9105c]"
-                        >
-                          {document}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                <ApprovalActions
-                  busy={busyId === driver.id}
-                  onApprove={() => handleDocumentAction(driver.id, "approve")}
-                  onReject={() => handleDocumentAction(driver.id, "reject")}
-                />
-              </div>
-            ))}
-            {!isLoading && !(data?.pendingDrivers || []).length ? (
-              <div className="rounded-[18px] border border-[color:var(--tmj-border)] bg-[var(--tmj-bg)] px-5 py-8 text-center text-[14px] text-[color:var(--tmj-muted)]">
-                Nenhum documento pendente no momento.
-              </div>
-            ) : null}
-          </div>
-        </article>
-
-        <article className="overflow-hidden rounded-xl border border-[color:var(--tmj-border)] bg-white">
-          <div className="flex items-center justify-between border-b border-[color:var(--tmj-border)] px-6 py-5">
-            <h2 className="text-[18px] font-bold text-[color:var(--tmj-navy)]">
-              Veiculos Pendentes
-            </h2>
-            <Link href="/admin/veiculos" className="text-sm font-medium text-[color:var(--tmj-action)]">
-              Ver fila
-            </Link>
-          </div>
-
-          <div className="space-y-4 p-5">
-            {(data?.pendingVehicles || []).map((vehicle) => (
-              <div
-                key={vehicle.id}
-                className="flex items-center justify-between gap-4 rounded-[18px] border border-[color:var(--tmj-border)] bg-[var(--tmj-bg)] px-4 py-4"
-              >
-                <div className="flex items-center gap-5">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#eef3f8] text-[#264c79]">
-                    <MaterialIcon name="directions_car" className="h-6 w-6" />
-                  </div>
-                  <div>
-                    <h3 className="text-[16px] font-semibold text-[color:var(--tmj-navy)]">
-                      {vehicle.name}
-                    </h3>
-                    <p className="mt-1 text-[13px] text-[color:var(--tmj-muted)]">
-                      {vehicle.details}
-                    </p>
-                  </div>
-                </div>
-
-                <ApprovalActions
-                  busy={busyId === vehicle.id}
-                  onApprove={() => handleVehicleAction(vehicle.id, "approve")}
-                  onReject={() => handleVehicleAction(vehicle.id, "reject")}
-                />
-              </div>
-            ))}
-            {!isLoading && !(data?.pendingVehicles || []).length ? (
-              <div className="rounded-[18px] border border-[color:var(--tmj-border)] bg-[var(--tmj-bg)] px-5 py-8 text-center text-[14px] text-[color:var(--tmj-muted)]">
-                Nenhum veiculo pendente no momento.
-              </div>
-            ) : null}
-          </div>
-        </article>
       </section>
     </div>
   );
