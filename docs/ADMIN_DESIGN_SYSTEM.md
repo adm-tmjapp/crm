@@ -58,3 +58,11 @@ O simulador usa base + distância, soma custo fixo e aplica a intermediação
 ao subtotal, como na cotação atual. Ativação é pelo status, não pelas datas.
 Tarifas novas começam inativas na interface; a desativação avisa sobre
 vínculos e usa a operação já existente, sem excluir histórico.
+
+## Tipos de viagem
+
+O catálogo distingue o status salvo do tipo e sua disponibilidade efetiva
+na cotação. Um tipo ativo com tarifa inativa fica fora das novas ofertas;
+sem tarifa válida pode aparecer sem preço, mas não pode ser escolhido.
+A tela lê o nome salvo da tarifa, exige uma tarifa ativa para publicar
+e inicia novos tipos como inativos. Não aplica alterações na tarifa ou no preço.
