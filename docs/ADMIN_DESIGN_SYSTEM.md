@@ -106,3 +106,7 @@ sendo de consulta, sem novas operações de escrita.
 - Aba em Configurações → Cadastro e convites, com editor e prévia lado a lado no desktop e empilhados no celular. Modelos de Passageiro e Motorista são independentes.
 - A prévia consulta a API com o rascunho sem gravar, usa dados fictícios e mostra Android e iPhone do perfil selecionado. Link sem configuração não é clicável.
 - Salvar cria uma revisão e entrada de auditoria, sem gerar convites ou enviar mensagens. Em conflito, a interface mantém o rascunho até o administrador optar por recarregar.
+
+### Revisão e envio individual do convite
+- Convites emitidos → lote recém-gerado → Enviar por e-mail. O operador informa nome e destino, revisa remetente, destinatário e corpo e confirma separadamente. Alterar os dados exige nova revisão.
+- O código continua disponível somente enquanto o lote está na tela; não é recuperável pelo histórico. Status do provedor não significa entrega na caixa de entrada. Envio indisponível não tem botão habilitado; não há disparo em lote ou tentativa automática.

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { RegistrationInviteEmail } from "@/components/admin/registration-invite-email";
 import { RegistrationEmailTemplatePanel, type EmailPanelState } from "@/components/admin/registration-email-template";
 import styles from "@/components/admin/admin-governance.module.css";
 import { AdminErrorState, AdminLoadingState } from "@/components/admin/admin-state";
@@ -34,6 +35,9 @@ function ProfileSettings({ role, section, onNavigationState }: {
   const [mode, setMode] = useState<RegistrationMode>("paused");
   const [quantity, setQuantity] = useState("10");
   const [issued, setIssued] = useState<string[]>([]);
+  const [mailCode, setMailCode] = useState("");
+  const [mailBusy, setMailBusy] = useState(false);
+  const [attemptedCodes, setAttemptedCodes] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
@@ -60,8 +64,8 @@ function ProfileSettings({ role, section, onNavigationState }: {
   }, [role, reload]);
 
   useEffect(() => {
-    onNavigationState(busy ? "busy" : (issued.length ? "codes" : "ready"));
-  }, [busy, issued, onNavigationState]);
+    onNavigationState(busy || mailBusy ? "busy" : (issued.length ? "codes" : "ready"));
+  }, [busy, mailBusy, issued, onNavigationState]);
 
   async function run(task: () => Promise<void>) {
     if (inFlight.current) return;
@@ -133,6 +137,8 @@ function ProfileSettings({ role, section, onNavigationState }: {
         void run(async () => {
           const batch = await issueRegistrationInvites(role, Number(quantity));
           setIssued(batch.codes);
+          setAttemptedCodes([]);
+          setMailCode("");
           setNotice("Convites gerados. Nenhuma mensagem foi enviada.");
           setInvites(await listRegistrationInvites(role));
         });
@@ -150,9 +156,21 @@ function ProfileSettings({ role, section, onNavigationState }: {
         <textarea id="issued-codes" rows={Math.min(8, issued.length + 1)}
           readOnly onFocus={event => event.target.select()} value={issued.join("\n")}
           className="mt-2 w-full rounded-lg bg-[var(--tmj-bg)] p-3 font-mono text-sm text-[color:var(--tmj-navy)]" />
-        <button type="button" className={button} onClick={() => {
-          if (window.confirm("Ocultar códigos? Não será possível vê-los novamente.")) setIssued([]);
+        <button type="button" className={button} disabled={mailBusy} onClick={() => {
+          if (window.confirm("Ocultar códigos? Não será possível vê-los novamente.")) { setIssued([]); setMailCode(""); }
         }}>Ocultar códigos</button>
+        <div className="mt-3 grid gap-1">
+          {issued.map(code => <div key={code} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[var(--tmj-bg)] px-3 py-1">
+            <span className="text-xs font-bold">Convite final …{code.slice(-4)}</span>
+            <button className={button} type="button" disabled={busy || mailBusy || attemptedCodes.includes(code) || mailCode === code}
+              aria-label={`Enviar por e-mail: convite final ${code.slice(-4)}`} onClick={() => setMailCode(code)}>Enviar por e-mail</button>
+          </div>)}
+        </div>
+        {mailCode ? <RegistrationInviteEmail key={mailCode} role={role} code={mailCode} onBusy={setMailBusy} onClose={() => setMailCode("")}
+          onRefresh={() => {
+            setAttemptedCodes(current => current.includes(mailCode) ? current : [...current, mailCode]);
+            void listRegistrationInvites(role).then(setInvites).catch(() => setError("Não foi possível atualizar a lista. Confira o histórico antes de repetir qualquer ação."));
+          }} /> : null}
       </div>}
       <h3 className="mt-5 text-sm font-semibold text-[color:var(--tmj-navy)]">Últimos convites</h3>
       {!invites.invites.length && <p className="mt-2 text-sm text-[color:var(--tmj-muted)]">Nenhum convite emitido.</p>}
@@ -160,8 +178,10 @@ function ProfileSettings({ role, section, onNavigationState }: {
         {invites.invites.map(invite => <li key={invite.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-2 text-sm text-[color:var(--tmj-navy)]">
           <span className="font-mono">…{invite.codeSuffix}</span>
           <span>{inviteStatuses[invite.status]}</span>
+          {invite.emailStatus ? <span>{invite.emailStatus === "sent" ? "E-mail aceito pelo provedor" :
+            invite.emailStatus === "uncertain" ? "Envio não confirmado" : "Envio em andamento ou a conferir"}</span> : null}
           <span className="text-[color:var(--tmj-muted)]">Validade: {new Date(invite.expiresAt).toLocaleDateString("pt-BR")}</span>
-          {invite.status === "available" && <button type="button" className={button} disabled={busy}
+          {invite.status === "available" && <button type="button" className={button} disabled={busy || mailBusy}
             onClick={() => {
               if (!window.confirm("Revogar este convite? O código não poderá mais ser usado.")) return;
               void run(async () => {

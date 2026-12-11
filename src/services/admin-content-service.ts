@@ -1008,6 +1008,7 @@ export type RegistrationInvites = {
   issued: number; used: number; available: number; revoked: number;
   invites: Array<{
     id: string; codeSuffix: string; expiresAt: string;
+    emailStatus?: "sending" | "sent" | "uncertain" | null;
     status: "available" | "used" | "revoked" | "expired";
   }>;
 };
@@ -1052,5 +1053,21 @@ export async function saveRegistrationEmailTemplate(role: RegistrationRole, draf
 export async function previewRegistrationEmail(role: RegistrationRole, draft: RegistrationEmailDraft, signal?: AbortSignal) {
   return (await fetchJson<{ data: RegistrationEmailPreview }>(`/admin/registration/${role}/email-template/preview`, {
     method: "POST", body: JSON.stringify(draft), signal
+  })).data;
+}
+
+export type RegistrationInviteEmailInput = { code: string; name: string; email: string };
+export type RegistrationInviteEmailReview = Omit<RegistrationEmailPreview, "sample"> & {
+  recipient: { name: string; email: string }; from: string; replyTo: string;
+  canSend: boolean; reason: string | null; reviewToken: string | null;
+};
+export async function reviewRegistrationInviteEmail(role: RegistrationRole, input: RegistrationInviteEmailInput) {
+  return (await fetchJson<{ data: RegistrationInviteEmailReview }>(`/admin/registration/${role}/invite-email/preview`, {
+    method: "POST", body: JSON.stringify(input)
+  })).data;
+}
+export async function sendRegistrationInviteEmail(role: RegistrationRole, input: RegistrationInviteEmailInput, reviewToken: string) {
+  return (await fetchJson<{ data: { status: "sent"; sentAt: string } }>(`/admin/registration/${role}/invite-email/send`, {
+    method: "POST", body: JSON.stringify({ ...input, reviewToken })
   })).data;
 }
