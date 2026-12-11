@@ -9,7 +9,8 @@ import {
   loadAdminDashboardData,
   rejectPendingDocument,
   rejectPendingVehicle,
-  type DashboardData
+  type DashboardData,
+  type DashboardDispatchMetrics
 } from "@/services/admin-dashboard-service";
 import { listDriverWithdrawals, listPayments, listRides, listSupportTickets } from "@/services/admin-content-service";
 import styles from "./admin-dashboard.module.css";
@@ -75,6 +76,60 @@ function RevenueChart({ data }: { data: DashboardData }) {
         </>
       )}
     </section>
+  );
+}
+
+const percentage = new Intl.NumberFormat("pt-BR", { style: "percent", maximumFractionDigits: 1 });
+
+function displayRate(value: number | null) {
+  return value == null ? "Sem amostra" : percentage.format(value / 100);
+}
+
+function displayDuration(seconds: number | null) {
+  if (seconds == null) return "Sem amostra";
+  if (seconds < 60) return number.format(seconds) + " s";
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return number.format(minutes) + " min " + (seconds % 60) + " s";
+  return number.format(Math.floor(minutes / 60)) + " h " + (minutes % 60) + " min";
+}
+
+function DispatchPanel({ metrics }: { metrics: DashboardDispatchMetrics | null }) {
+  const dispatch = metrics?.dispatch;
+  const supply = metrics?.supply;
+  return (
+    <div className={styles.overview}>
+      <section className={styles.panel} aria-labelledby="tmj-dispatch-title">
+        <div className={styles.sectionHeading}>
+          <div><p className={styles.eyebrow}>Qualidade do despacho</p><h2 id="tmj-dispatch-title">Aceite e cancelamento</h2>
+            <p>Considera as corridas enviadas a motoristas pela primeira vez no período.</p></div>
+        </div>
+        {!dispatch ? <p className={styles.empty}>Indicadores de despacho indisponíveis nesta consulta.</p> : (
+          <div className={styles.dispatchGrid}>
+            <div><span>Corridas despachadas</span><strong>{number.format(dispatch.dispatched)}</strong></div>
+            <div><span>Taxa de aceite</span><strong>{displayRate(dispatch.acceptanceRate)}</strong><small>{number.format(dispatch.accepted)} com aceite registrado</small></div>
+            <div><span>Taxa de cancelamento</span><strong>{displayRate(dispatch.cancellationRate)}</strong><small>{number.format(dispatch.canceled)} canceladas até a consulta</small></div>
+            <div><span>Tempo até o aceite</span><strong>{displayDuration(dispatch.p50Seconds)}</strong><small>{dispatch.p90Seconds == null ? "Nenhum aceite com horário válido" : "Mediana · 90% em até " + displayDuration(dispatch.p90Seconds)}</small></div>
+          </div>
+        )}
+      </section>
+      <section className={styles.panel} aria-labelledby="tmj-supply-title">
+        <div className={styles.sectionHeading}>
+          <div><p className={styles.eyebrow}>Oferta agora</p><h2 id="tmj-supply-title">Motoristas online</h2><p>Não acompanha o filtro de períodos.</p></div>
+        </div>
+        {!supply ? <p className={styles.empty}>Disponibilidade não confirmada nesta consulta.</p> : (
+          <>
+            <strong className={styles.attentionCount}>{number.format(supply.online)}</strong>
+            <p className={styles.metricNote}>Contas ativas que se marcaram disponíveis e enviaram localização nos últimos {displayDuration(supply.freshnessSeconds)}. Não garante que estejam livres para uma corrida.</p>
+            {supply.regionsConfigured ? (
+              <dl className={styles.regionList}>
+                {supply.byRegion.map((region) => <div key={region.id}><dt>{region.label}</dt><dd>{number.format(region.online)}</dd></div>)}
+                {supply.unmapped !== null && supply.unmapped > 0 && <div><dt>Fora das áreas configuradas</dt><dd>{number.format(supply.unmapped)}</dd></div>}
+              </dl>
+            ) : <p className={styles.empty}>Total geral. Áreas de operação ainda não configuradas.</p>}
+          </>
+        )}
+      </section>
+    </div>
   );
 }
 
@@ -294,6 +349,8 @@ export function AdminDashboardContent() {
               </Link>
             ))}
           </section>
+
+          <DispatchPanel metrics={data.dispatchMetrics} />
 
           <div className={styles.overview}>
             <RevenueChart data={data} />

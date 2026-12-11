@@ -17,15 +17,20 @@ lista, usando o total do servidor). Não adiciona atualização automática,
 uma API nova nem dados fictícios ao produto. Uma consulta com erro não
 zera seu indicador.
 
-## Próximos indicadores, antes de adicionar ao painel
+## Indicadores de despacho e cobertura
 
-1. Taxas de aceite e cancelamento com a mesma base de corridas solicitadas
-   e janela de tempo; separar quem cancelou.
-2. Tempo p50 e p90 até o aceite, e oferta real de motoristas online por
-   cidade/horário; validar cobertura dos dados.
-3. Financeiro conciliado: recebido, pendente e estornado, com origem no
-   provedor e regra para reprocessamentos e duplicidades.
-4. Idade das filas e SLA de suporte e segurança: tickets abertos além do
-   prazo e incidentes por prioridade, não apenas quantidade de novos.
-5. Quando os indicadores crescerem, concentrar os totais operacionais em
-   uma consulta agregada, mantendo as filas detalhadas nas telas próprias.
+- A base é a primeira rodada de despacho por corrida (dispatchRound = 1).
+  Orçamentos abandonados e tentativas de pagamento que nunca viraram
+  despacho ficam fora. Corridas históricas sem registro de despacho também
+  ficam fora, sem inferência a partir de status final.
+- Aceite usa carimbo registrado após o despacho; cancelamento usa situação
+  observada na consulta. Uma corrida aceita e depois cancelada conta nas duas
+  taxas. Sem base, mostra “Sem amostra”; p50 e p90 usam apenas aceites válidos.
+- Online combina disponibilidade declarada, GPS recente e cadastro ativo.
+  Não significa que esteja sem corrida. O recorte regional depende das áreas
+  operacionais configuradas; não usa endereço residencial nem mostra GPS.
+- Resposta da API anterior ou erro da consulta: indicador indisponível,
+  nunca zero inventado. O Dashboard anterior continua aceitando a resposta nova.
+
+Próximos recortes: motivo e responsável pelo cancelamento (quando gravados
+de forma confiável), financeiro conciliado e idade das filas de suporte.

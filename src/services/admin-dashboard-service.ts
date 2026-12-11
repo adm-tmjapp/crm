@@ -3,6 +3,19 @@ import { getAdminSession } from "@/lib/auth";
 
 type DashboardPeriod = "monthly" | "biweekly" | "weekly";
 
+export type DashboardDispatchMetrics = {
+  dispatch: {
+    dispatched: number; accepted: number; canceled: number;
+    acceptanceRate: number | null; cancellationRate: number | null;
+    p50Seconds: number | null; p90Seconds: number | null;
+  } | null;
+  supply: {
+    online: number; freshnessSeconds: number; regionsConfigured: boolean;
+    byRegion: Array<{ id: string; label: string; online: number }>;
+    unmapped: number | null;
+  } | null;
+};
+
 type DashboardResponse = {
   period?: {
     key?: DashboardPeriod;
@@ -11,6 +24,7 @@ type DashboardResponse = {
     timezone?: string;
   };
   updatedAt?: string;
+  dispatchMetrics?: DashboardDispatchMetrics;
   stats?: {
     totalRevenue?: number;
     activeDrivers?: number;
@@ -55,6 +69,7 @@ export type DashboardData = {
     timezone: string;
   };
   updatedAt: string;
+  dispatchMetrics: DashboardDispatchMetrics | null;
   stats: {
     totalRevenue: number;
     activeDrivers: number;
@@ -126,6 +141,7 @@ export async function loadAdminDashboardData(period: DashboardPeriod): Promise<D
       timezone: payload.period?.timezone || "America/Recife",
     },
     updatedAt: payload.updatedAt || new Date().toISOString(),
+    dispatchMetrics: payload.dispatchMetrics ?? null,
     stats: {
       totalRevenue: Number(payload.stats?.totalRevenue || 0),
       activeDrivers: Number(payload.stats?.activeDrivers || 0),

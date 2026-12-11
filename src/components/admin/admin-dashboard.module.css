@@ -96,3 +96,12 @@
 .operationCard strong { font-size: 22px; font-weight: 850; font-variant-numeric: tabular-nums; }
 @media (max-width: 1000px) { .operationsGrid { grid-template-columns: repeat(3,minmax(0,1fr)); } }
 @media (max-width: 540px) { .operationsGrid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+
+.dispatchGrid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; margin-top: 12px; }
+.dispatchGrid > div { min-width: 0; display: grid; align-content: start; gap: 3px; border: 1px solid var(--line); border-radius: 8px; padding: 9px; }
+.dispatchGrid span { color: var(--ink); font-size: 12px; font-weight: 750; }
+.dispatchGrid strong { font-size: clamp(17px,2.1vw,25px); font-weight: 850; line-height: 1.18; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.dispatchGrid small, .regionList { color: var(--muted); font-size: 11px; }
+.regionList { margin-top: 10px; }
+.regionList div { display: flex; justify-content: space-between; gap: 8px; padding: 7px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.regionList dd { font-weight: 800; }
