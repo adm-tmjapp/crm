@@ -26,7 +26,8 @@ const ACTIONS: Record<string, string> = {
   TARIFA_DEACTIVATE: "Desativação de tarifa",
   "registration.mode.changed": "Alteração do modo de cadastro",
   "registration.invites.issued": "Geração de convites",
-  "registration.invite.revoked": "Revogação de convite"
+  "registration.invite.revoked": "Revogação de convite",
+  "registration.email_template.saved": "Alteração de modelo de e-mail"
 };
 const dateFormat = new Intl.DateTimeFormat("pt-BR", {
   timeZone: "America/Recife", dateStyle: "short", timeStyle: "medium"

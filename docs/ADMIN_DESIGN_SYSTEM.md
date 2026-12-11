@@ -101,3 +101,8 @@ sendo de consulta, sem novas operações de escrita.
 - O site consulta o indicador público dos dois perfis. Configurar somente URLs oficiais e verificadas nas variáveis NEXT_PUBLIC_DRIVER_GOOGLE_PLAY_URL, NEXT_PUBLIC_DRIVER_APP_STORE_URL, NEXT_PUBLIC_PASSENGER_GOOGLE_PLAY_URL e NEXT_PUBLIC_PASSENGER_APP_STORE_URL. Sem URL válida, nenhum botão de loja é exibido.
 - Homologação local: API 416bcfe (replica set local, cadastro e login com contas fictícias); Passageiro 847cddf e Motorista a3efadc (contrato Flutter simulado); site/Admin no Chrome desktop e 390 px, com respostas simuladas. Isso não substitui testes com binários Android e iOS.
 - Antes de liberar 10+10: usar API dedicada de homologação com replica set, conferir as bases atuais dos quatro repositórios, configurar as URLs de lojas, testar instalação limpa e contas existentes/revisão nos quatro pares app/plataforma. A conta de revisão já provisionada entra pelo login, não pelo fluxo de convite. Verificar o modo de cadastro ativo de cada perfil com a TMJ antes de qualquer deploy, já que o candidato da API assume pausado na ausência de configuração.
+
+### Modelo de e-mail de convite
+- Aba em Configurações → Cadastro e convites, com editor e prévia lado a lado no desktop e empilhados no celular. Modelos de Passageiro e Motorista são independentes.
+- A prévia consulta a API com o rascunho sem gravar, usa dados fictícios e mostra Android e iPhone do perfil selecionado. Link sem configuração não é clicável.
+- Salvar cria uma revisão e entrada de auditoria, sem gerar convites ou enviar mensagens. Em conflito, a interface mantém o rascunho até o administrador optar por recarregar.

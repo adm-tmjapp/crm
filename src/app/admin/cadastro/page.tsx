@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { RegistrationEmailTemplatePanel, type EmailPanelState } from "@/components/admin/registration-email-template";
 import styles from "@/components/admin/admin-governance.module.css";
 import { AdminErrorState, AdminLoadingState } from "@/components/admin/admin-state";
 import {
@@ -21,8 +22,11 @@ const card = "min-w-0 rounded-xl border border-[color:var(--tmj-border)] bg-whit
 const button = "min-h-11 rounded-lg border border-[color:var(--tmj-border)] bg-white px-4 py-2 text-sm font-semibold text-[color:var(--tmj-navy)] disabled:opacity-50";
 const primary = button + " !border-transparent !bg-[var(--tmj-action)] !text-white";
 
-function ProfileSettings({ role, onNavigationState }: {
+type Section = "mode" | "invites" | "email";
+
+function ProfileSettings({ role, section, onNavigationState }: {
   role: RegistrationRole;
+  section: Section;
   onNavigationState: (state: "busy" | "codes" | "ready") => void;
 }) {
   const [policy, setPolicy] = useState<RegistrationPolicy>();
@@ -79,7 +83,7 @@ function ProfileSettings({ role, onNavigationState }: {
   return <div className="space-y-5">
     {error && <AdminErrorState light message={error} />}
     {notice && <p role="status" className="rounded-xl border border-[color:var(--tmj-border)] p-3 text-[color:var(--tmj-navy)]">{notice}</p>}
-    <section className={card}>
+    <section className={card} hidden={section !== "mode"}>
       <h2 className="text-lg font-semibold text-[color:var(--tmj-navy)]">Modo de cadastro</h2>
       <p className="mt-2 text-sm text-[color:var(--tmj-muted)]">Em vigor: {modes[policy.mode].label}.
         {policy.updatedAt && " Alterado em " + new Date(policy.updatedAt).toLocaleString("pt-BR") + "."}
@@ -112,7 +116,7 @@ function ProfileSettings({ role, onNavigationState }: {
         </div>
       </form>
     </section>
-    <section className={card}>
+    <section className={card} hidden={section !== "invites"}>
       <h2 className="text-lg font-semibold text-[color:var(--tmj-navy)]">Convites</h2>
       <dl className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-5">
         {[
@@ -174,19 +178,35 @@ function ProfileSettings({ role, onNavigationState }: {
 
 export default function RegistrationSettingsPage() {
   const [role, setRole] = useState<RegistrationRole>("passenger");
+  const [section, setSection] = useState<Section>("mode");
+  const [emailState, setEmailState] = useState<EmailPanelState>({ dirty: false, busy: false });
   const [navigationState, setNavigationState] = useState<"busy" | "codes" | "ready">("ready");
   return <div className={styles.page}>
     <header className={styles.hero}><span className={styles.kicker}>ADMINISTRAÇÃO TMJ</span><h1>Cadastro e convites</h1><p>Defina quem pode se cadastrar e acompanhe cada lote de convites da Mala Direta.</p></header>
+    <nav aria-label="Áreas de cadastro" className="flex flex-wrap gap-2">
+      {([["mode", "Modo de cadastro"], ["invites", "Convites emitidos"], ["email", "Modelo de e-mail"]] as const).map(([key, label]) =>
+        <button key={key} type="button" aria-pressed={section === key} className={section === key ? primary : button}
+          disabled={navigationState === "busy" || emailState.busy} onClick={() => {
+            if (section === key) return;
+            if (emailState.dirty && !window.confirm("Descartar as alterações não salvas do modelo?")) return;
+            setEmailState({ dirty: false, busy: false });
+            setSection(key);
+          }}>{label}</button>)}
+    </nav>
     <nav aria-label="Perfil de cadastro" className="flex flex-wrap gap-2">
       {(Object.keys(profiles) as RegistrationRole[]).map(profile => (
-        <button key={profile} type="button" aria-pressed={profile === role} disabled={navigationState === "busy"}
+        <button key={profile} type="button" aria-pressed={profile === role} disabled={navigationState === "busy" || emailState.busy}
           className={profile === role ? primary : button} onClick={() => {
-            if (profile !== role && (navigationState !== "codes" ||
-                window.confirm("Mudar de perfil e ocultar os códigos recém-gerados?"))) setRole(profile);
+            if (profile === role) return;
+            if (navigationState === "codes" && !window.confirm("Mudar de perfil e ocultar os códigos recém-gerados?")) return;
+            if (emailState.dirty && !window.confirm("Mudar de perfil e descartar as alterações não salvas do modelo?")) return;
+            setEmailState({ dirty: false, busy: false });
+            setRole(profile);
           }}>{profiles[profile]}</button>
       ))}
     </nav>
-    <ProfileSettings key={role} role={role} onNavigationState={setNavigationState} />
+    <div hidden={section === "email"}><ProfileSettings key={role} role={role} section={section} onNavigationState={setNavigationState} /></div>
+    {section === "email" ? <RegistrationEmailTemplatePanel key={role} role={role} onState={setEmailState} /> : null}
     <Link className={styles.back} href="/admin/configurações">← Configurações</Link>
   </div>;
 }

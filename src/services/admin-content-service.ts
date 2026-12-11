@@ -1031,3 +1031,26 @@ export async function issueRegistrationInvites(role: RegistrationRole, quantity:
 export async function revokeRegistrationInvite(role: RegistrationRole, id: string) {
   await fetchJson(`/admin/registration/${role}/invites/${encodeURIComponent(id)}`, { method: "DELETE" });
 }
+
+type RegistrationStore = { platform: "android" | "ios"; label: string; url: string | null };
+export type RegistrationEmailDraft = { subject: string; body: string };
+export type RegistrationEmailTemplate = RegistrationEmailDraft & {
+  role: RegistrationRole; revision: number; updatedAt: string | null; stores: RegistrationStore[];
+};
+export type RegistrationEmailPreview = {
+  subject: string; stores: RegistrationStore[]; sample: true;
+  parts: Array<{ kind: "text" | "code"; value: string } | { kind: "stores" }>;
+};
+export async function getRegistrationEmailTemplate(role: RegistrationRole, signal?: AbortSignal) {
+  return (await fetchJson<{ data: RegistrationEmailTemplate }>(`/admin/registration/${role}/email-template`, { signal })).data;
+}
+export async function saveRegistrationEmailTemplate(role: RegistrationRole, draft: RegistrationEmailDraft, revision: number) {
+  return (await fetchJson<{ data: RegistrationEmailTemplate }>(`/admin/registration/${role}/email-template`, {
+    method: "PUT", body: JSON.stringify({ ...draft, revision })
+  })).data;
+}
+export async function previewRegistrationEmail(role: RegistrationRole, draft: RegistrationEmailDraft, signal?: AbortSignal) {
+  return (await fetchJson<{ data: RegistrationEmailPreview }>(`/admin/registration/${role}/email-template/preview`, {
+    method: "POST", body: JSON.stringify(draft), signal
+  })).data;
+}
