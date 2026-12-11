@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import styles from "@/components/admin/admin-design.module.css";
-import { AdminPageShell } from "@/components/admin/admin-page-shell";
+import ui from "@/components/admin/admin-rides.module.css";
 import {
   AdminEmptyState,
   AdminErrorState,
@@ -24,11 +24,13 @@ const rideStatuses = ["pending", "accepted", "ongoing", "completed", "canceled"]
 const knownPaymentMethods = ["PIX", "CREDIT_CARD", "CASH"];
 
 function formatDateTime(value?: string | null) {
-  if (!value) return "-";
-  return new Date(value).toLocaleString("pt-BR");
+  if (!value) return "—";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Recife" });
 }
 
 function formatMoney(value?: number | null, currency = "BRL") {
+  if (value == null || !Number.isFinite(value)) return "Não informado";
   return new Intl.NumberFormat("pt-BR", {
     style: "currency",
     currency,
@@ -39,8 +41,13 @@ function getPassengerDisplayName(ride: AdminRide) {
   return ride.rider?.name || "Sem passageiro";
 }
 
-function getPassengerSecondaryId(ride: AdminRide) {
-  return ride.rider?.id || ride.passengerId || ride.id;
+function paymentLabel(method?: string | null) {
+  const labels: Record<string, string> = { PIX: "Pix", CREDIT_CARD: "Cartão de crédito", CASH: "Dinheiro" };
+  return method ? labels[method.toUpperCase()] || method : "Não informado";
+}
+
+function mapUrl(origin: string, destination: string) {
+  return "https://www.google.com/maps/dir/?" + new URLSearchParams({ api: "1", origin, destination }).toString();
 }
 
 function getRideTotalAmount(ride: AdminRide | AdminRideDetails) {
@@ -48,7 +55,7 @@ function getRideTotalAmount(ride: AdminRide | AdminRideDetails) {
     | { total_amount?: number | null; totalAmount?: number | null }
     | undefined;
 
-  return fare?.total_amount ?? fare?.totalAmount ?? ride.product?.price ?? 0;
+  return fare?.total_amount ?? fare?.totalAmount ?? ride.product?.price ?? null;
 }
 
 function getRideCurrency(ride: AdminRide | AdminRideDetails) {
@@ -91,7 +98,7 @@ function DetailRow({ label, value }: { label: string; value?: string | number | 
   return (
     <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">
       <p className="text-[11px] uppercase tracking-[0.18em] text-slate-600">{label}</p>
-      <p className="mt-2 text-sm text-[#132238]">{value || "-"}</p>
+      <p className="mt-2 text-sm text-[#132238]">{value ?? "—"}</p>
     </div>
   );
 }
@@ -114,13 +121,23 @@ export default function AdminRidesPage() {
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState("");
   const [detail, setDetail] = useState<AdminRideDetails | null>(null);
+  const listRequest = useRef(0);
+  const detailRequest = useRef(0);
+  const actionRef = useRef(false);
+  const dialog = useRef<HTMLDialogElement | null>(null);
 
   const limit = 12;
   const totalPages = Math.max(1, Math.ceil(total / limit));
 
   const load = useCallback(async (options: { silent?: boolean } = {}) => {
+    const request = ++listRequest.current;
     if (!options.silent) setLoading(true);
     setError("");
+    if (startDate && endDate && startDate > endDate) {
+      setError("A data inicial precisa ser igual ou anterior à data final.");
+      setLoading(false);
+      return;
+    }
     try {
       const payload = await listRides({
         statuses: statusFilter === "ALL" ? undefined : [statusFilter],
@@ -131,39 +148,57 @@ export default function AdminRidesPage() {
         startDate: startDate || undefined,
         endDate: endDate || undefined,
       });
+      if (request !== listRequest.current) return;
       setItems(payload.rides);
       setSummary(payload.summary || {});
       setTotal(payload.total || 0);
-      setSelectedIds([]);
+      setSelectedIds((selected) => selected.filter((id) => payload.rides.some((ride) => ride.id === id)));
     } catch (loadError) {
+      if (request !== listRequest.current) return;
       setError(
         loadError instanceof Error ? loadError.message : "Falha ao carregar corridas.",
       );
     } finally {
-      setLoading(false);
+      if (request === listRequest.current) setLoading(false);
     }
   }, [page, paymentFilter, query, statusFilter, startDate, endDate]);
 
-  useEffect(() => {
-    const timeout = window.setTimeout(() => {
-      load();
-    }, 300);
+  const invalidateList = useCallback(() => { listRequest.current++; }, []);
 
-    return () => window.clearTimeout(timeout);
-  }, [load]);
+  useEffect(() => {
+    setLoading(true);
+    setSelectedIds([]);
+    const timeout = window.setTimeout(() => void load(), 300);
+    return () => { window.clearTimeout(timeout); invalidateList(); };
+  }, [load, invalidateList]);
 
   useEffect(() => {
     const interval = window.setInterval(() => {
-      load({ silent: true });
+      if (!actionRef.current && !document.hidden) void load({ silent: true });
     }, 15_000);
-
     return () => window.clearInterval(interval);
   }, [load]);
 
-  async function handleDelete(ids: string[]) {
-    if (!ids.length) return;
+  useEffect(() => {
+    const element = dialog.current;
+    if (detailRideId && element && !element.open) element.showModal();
+  }, [detailRideId]);
 
-    setBusyAction(ids.length === 1 ? ids[0] : "bulk");
+  function closeDetails() {
+    if (actionRef.current) return;
+    detailRequest.current++;
+    dialog.current?.close();
+    setDetailRideId("");
+    setDetail(null);
+    setDetailError("");
+    setDetailLoading(false);
+  }
+
+  async function handleDelete(ids: string[]) {
+    if (!ids.length || actionRef.current) return;
+    if (!window.confirm(ids.length === 1 ? "Remover permanentemente este registro de corrida?" : "Remover permanentemente " + ids.length + " registros de corrida?")) return;
+    actionRef.current = true;
+    setBusyAction("DELETING");
 
     try {
       await deleteRides(ids);
@@ -178,17 +213,18 @@ export default function AdminRidesPage() {
         actionError instanceof Error ? actionError.message : "Falha ao remover corridas.",
       );
 
-      if (!(actionError instanceof AdminApiError && actionError.status === 404)) {
-        await load();
-      }
+
     } finally {
+      actionRef.current = false;
       setBusyAction("");
     }
   }
 
   async function handleCancelRide(id: string) {
+    if (actionRef.current) return;
     const reason = window.prompt("Motivo do cancelamento:");
     if (reason === null) return;
+    actionRef.current = true;
     setBusyAction("CANCELING");
     try {
       await adminCancelRide(id, reason);
@@ -197,13 +233,16 @@ export default function AdminRidesPage() {
     } catch (err) {
       alert("Erro ao cancelar: " + (err instanceof AdminApiError ? err.message : "Erro desconhecido"));
     } finally {
+      actionRef.current = false;
       setBusyAction("");
     }
   }
 
   async function handleReassignDriver(id: string) {
+    if (actionRef.current) return;
     const driverId = window.prompt("Digite o User ID do novo motorista:");
     if (!driverId) return;
+    actionRef.current = true;
     setBusyAction("REASSIGNING");
     try {
       await adminReassignDriver(id, driverId);
@@ -213,6 +252,7 @@ export default function AdminRidesPage() {
     } catch (err) {
       alert("Erro ao reatribuir: " + (err instanceof AdminApiError ? err.message : "Erro desconhecido"));
     } finally {
+      actionRef.current = false;
       setBusyAction("");
     }
   }
@@ -226,7 +266,7 @@ export default function AdminRidesPage() {
       getStatusLabel(ride.status),
       getPassengerDisplayName(ride),
       ride.driver?.name || "-",
-      getRideTotalAmount(ride),
+      getRideTotalAmount(ride) ?? "",
       formatDateTime(ride.requestedAt),
       ride.paymentMethod || "-",
     ]);
@@ -248,6 +288,7 @@ export default function AdminRidesPage() {
   }
 
   async function handleOpenDetails(rideId: string) {
+    const request = ++detailRequest.current;
     setDetailRideId(rideId);
     setDetailLoading(true);
     setDetailError("");
@@ -255,13 +296,14 @@ export default function AdminRidesPage() {
 
     try {
       const payload = await getRideDetails(rideId);
-      setDetail(payload);
+      if (request === detailRequest.current) setDetail(payload);
     } catch (loadError) {
+      if (request !== detailRequest.current) return;
       setDetailError(
         loadError instanceof Error ? loadError.message : "Falha ao carregar detalhes da corrida.",
       );
     } finally {
-      setDetailLoading(false);
+      if (request === detailRequest.current) setDetailLoading(false);
     }
   }
 
@@ -293,350 +335,125 @@ export default function AdminRidesPage() {
   }
 
   return (
-    <AdminPageShell variant="operational"
-      title="Corridas"
-      description="Acompanhe o andamento das corridas, filtre a operação e consulte os detalhes."
-    >
-      {error ? <AdminErrorState light message={error} /> : null}
+    <div className={ui.page}>
+      <header className={ui.hero}>
+        <div><p className={ui.kicker}><i /> TMJAPP · GESTÃO DA OPERAÇÃO</p><h1>Corridas</h1>
+          <p>Consulte o andamento, o trajeto e os dados de cada corrida.</p></div>
+        <button type="button" className={ui.heroAction} onClick={() => void load()} disabled={loading || Boolean(busyAction)}>
+          <MaterialIcon name="refresh" /> Atualizar corridas
+        </button>
+      </header>
 
-      <>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
-            {rideStatuses.map((status) => (
-              <button
-                key={status}
-                type="button"
-                aria-pressed={statusFilter === status}
-                onClick={() => {
-                  setStatusFilter(statusFilter === status ? "ALL" : status);
-                  setPage(1);
-                }}
-                className={`rounded-2xl border px-4 py-4 text-left transition ${
-                  statusFilter === status
-                    ? "border-[#C4146B] bg-pink-50"
-                    : "border-slate-200 bg-white hover:border-slate-300"
-                }`}
-              >
-                <div className="text-[11px] uppercase tracking-[0.18em] text-slate-600">
-                  {getStatusLabel(status)}
-                </div>
-                <div className="mt-2 text-[28px] font-semibold leading-none text-[#132238]">
-                  {summary[status] || 0}
-                </div>
-              </button>
-            ))}
-          </div>
-
-          <section className="rounded-xl border border-slate-200 bg-white p-4">
-            <div className={styles.rideFilters}>
-              <label className="block">
-                <span className="mb-2 block text-[11px] font-medium uppercase tracking-[0.08em] text-slate-600">
-                  Buscar corrida
-                </span>
-                <input
-                  type="text"
-                  value={query}
-                  onChange={(event) => {
-                    setQuery(event.target.value);
-                    setPage(1);
-                  }}
-                  placeholder="ID, passageiro, motorista ou endereço"
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-[13px] text-[#132238] outline-none placeholder:text-slate-500"
-                />
-              </label>
-
-              <label className="block">
-                <span className="mb-2 block text-[11px] font-medium uppercase tracking-[0.08em] text-slate-600">
-                  Status
-                </span>
-                <select
-                  value={statusFilter}
-                  onChange={(event) => {
-                    setStatusFilter(event.target.value);
-                    setPage(1);
-                  }}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-[13px] text-[#132238] outline-none"
-                >
-                  <option value="ALL">Todos</option>
-                  {rideStatuses.map((status) => (
-                    <option key={status} value={status}>
-                      {getStatusLabel(status)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <label className="block">
-                <span className="mb-2 block text-[11px] font-medium uppercase tracking-[0.08em] text-slate-600">
-                  Pagamento
-                </span>
-                <select
-                  value={paymentFilter}
-                  onChange={(event) => {
-                    setPaymentFilter(event.target.value);
-                    setPage(1);
-                  }}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-[13px] text-[#132238] outline-none"
-                >
-                  <option value="ALL">Todos</option>
-                  {paymentMethods.map((method) => (
-                    <option key={method} value={method}>
-                      {method}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <label className="block">
-                <span className="mb-2 block text-[11px] font-medium uppercase tracking-[0.08em] text-slate-600">
-                  Data Início
-                </span>
-                <input
-                  type="date"
-                  value={startDate}
-                  onChange={(e) => {
-                    setStartDate(e.target.value);
-                    setPage(1);
-                  }}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-[13px] text-[#132238] outline-none focus:border-[#C4146B]"
-                />
-              </label>
-
-              <label className="block">
-                <span className="mb-2 block text-[11px] font-medium uppercase tracking-[0.08em] text-slate-600">
-                  Data Fim
-                </span>
-                <input
-                  type="date"
-                  value={endDate}
-                  onChange={(e) => {
-                    setEndDate(e.target.value);
-                    setPage(1);
-                  }}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-[13px] text-[#132238] outline-none focus:border-[#C4146B]"
-                />
-              </label>
-
-              <div className={styles.rideFilterActions}>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setQuery("");
-                    setStatusFilter("ALL");
-                    setPaymentFilter("ALL");
-                    setStartDate("");
-                    setEndDate("");
-                    setPage(1);
-                  }}
-                  className="rounded-xl border border-slate-200 px-4 py-3 text-sm font-medium text-[#132238] transition hover:bg-slate-50"
-                >
-                  Limpar
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleDelete(selectedIds)}
-                  disabled={!selectedIds.length || busyAction === "DELETING"}
-                  className="rounded-xl bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800 transition hover:brightness-110 disabled:opacity-50"
-                >
-                  Remover
-                </button>
-                <button
-                  type="button"
-                  onClick={handleExportCSV}
-                  disabled={!items.length}
-                  className="flex items-center gap-2 rounded-xl bg-[#C4146B] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#A9105C] disabled:opacity-50"
-                >
-                  <span aria-hidden="true">↓</span>
-                  Exportar CSV
-                </button>
-              </div>
-            </div>
-
-            <div className="mt-4 flex flex-wrap items-center gap-4 text-[13px] text-slate-600">
-              <span>
-                Exibindo <span className="text-[#132238]">{items.length}</span> de{" "}
-                <span className="text-[#132238]">{total}</span> corridas
-              </span>
-              <span>
-                Selecionadas: <span className="text-[#132238]">{selectedIds.length}</span>
-              </span>
-              <span>
-                Página <span className="text-[#132238]">{page}</span> de{" "}
-                <span className="text-[#132238]">{totalPages}</span>
-              </span>
-            </div>
-          </section>
-        </>
-
-      {loading && !items.length ? (
-        <div className="mt-5">
-          <AdminLoadingState light label="Carregando corridas..." />
+      <section className={ui.overview} aria-labelledby="ride-overview">
+        <h2 id="ride-overview">Visão por status</h2>
+        <p>Contagens da busca e do período. Toque em um status para filtrar a lista.</p>
+        <div className={ui.statusGrid}>
+          {rideStatuses.map((status) => <button key={status} type="button" className={ui.statusCard}
+            aria-pressed={statusFilter === status} disabled={Boolean(busyAction)}
+            onClick={() => { setStatusFilter(statusFilter === status ? "ALL" : status); setPage(1); }}>
+            <span className={styles.badge + " " + getStatusTone(status)}>{getStatusLabel(status)}</span>
+            <strong>{loading || error || typeof summary[status] !== "number" ? "—" : summary[status].toLocaleString("pt-BR")}</strong>
+          </button>)}
         </div>
-      ) : null}
+      </section>
 
-      {!loading && !items.length ? (
-        <div className="mt-5">
-          <AdminEmptyState light label="Nenhuma corrida encontrada." />
+      <section className={ui.panel} aria-labelledby="ride-list-title" aria-busy={loading}>
+        <div className={ui.listHead}>
+          <div><h2 id="ride-list-title">Lista de corridas</h2><p>As solicitações mais recentes aparecem primeiro.</p></div>
+          <button type="button" className={styles.secondary} onClick={handleExportCSV} disabled={!items.length || loading || Boolean(error)}>
+            <span aria-hidden="true">↓</span> Exportar esta página (CSV)
+          </button>
         </div>
-      ) : null}
-
-      {items.length ? (
-        <div className={`transition-opacity duration-200 ${loading ? "opacity-50 pointer-events-none" : "opacity-100"}`}>
-          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-            <div className="hidden grid-cols-[0.3fr_1.2fr_1fr_0.8fr_0.8fr_0.8fr_1fr] gap-4 border-b border-slate-200 px-5 py-4 text-[11px] uppercase tracking-[0.18em] text-slate-600 lg:grid">
-              <label className="flex items-center justify-center">
-                <input
-                  type="checkbox"
-                  checked={allSelected}
-                  onChange={toggleSelectAll}
-                  aria-label="Selecionar todas as corridas nesta página"
-                  className="h-4 w-4 rounded border-slate-300 bg-slate-50"
-                />
-              </label>
-              <span>Passageiro</span>
-              <span>Motorista</span>
-              <span>Status</span>
-              <span>Pagamento</span>
-              <span>Valor</span>
-              <span>Ações</span>
-            </div>
-
-            <div className="divide-y divide-slate-200">
-              {items.map((ride) => (
-                <div key={ride.id} className="px-4 py-4 lg:px-5">
-                  <div className="grid gap-4 lg:grid-cols-[0.3fr_1.2fr_1fr_0.8fr_0.8fr_0.8fr_1fr] lg:items-center">
-                    <label className="hidden items-center justify-center lg:flex">
-                      <input
-                        type="checkbox"
-                        checked={selectedIds.includes(ride.id)}
-                        onChange={() => toggleSelection(ride.id)}
-                        aria-label={`Selecionar corrida de ${getPassengerDisplayName(ride)}`}
-                        className="h-4 w-4 rounded border-slate-300 bg-slate-50"
-                      />
-                    </label>
-
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-[#132238]">
-                        {getPassengerDisplayName(ride)}
-                      </p>
-                      <p className="mt-1 truncate text-xs text-slate-600">
-                        {getPassengerSecondaryId(ride)}
-                      </p>
-                      <p className="mt-1 truncate text-xs text-slate-600">
-                        {ride.locations?.pickupAddress || "Sem origem informada"}
-                      </p>
-                    </div>
-
-                    <div className="min-w-0">
-                      <p className="truncate text-sm text-[#132238]">
-                        {ride.driver?.name || "Sem motorista"}
-                      </p>
-                      <p className="mt-1 truncate text-xs text-slate-600">
-                        {ride.vehicle?.model || "Sem veículo"}
-                      </p>
-                    </div>
-
-                    <div>
-                      <span
-                        className={`inline-flex rounded-full px-2.5 py-1 text-[11px] font-semibold ${getStatusTone(ride.status)}`}
-                      >
-                        {getStatusLabel(ride.status)}
-                      </span>
-                    </div>
-
-                    <div className="text-sm text-slate-700">{ride.paymentMethod || "-"}</div>
-
-                    <div className="text-sm font-semibold text-[#132238]">
-                      {formatMoney(getRideTotalAmount(ride), getRideCurrency(ride))}
-                    </div>
-
-                    <div className="flex flex-wrap gap-2">
-                      <button
-                        type="button"
-                        onClick={() => handleOpenDetails(ride.id)}
-                        className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-[#132238] transition hover:bg-slate-50"
-                      >
-                        Detalhes
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDelete([ride.id])}
-                        disabled={busyAction === ride.id}
-                        className="rounded-xl bg-rose-50 px-3 py-2 text-xs font-medium text-rose-800 transition hover:brightness-110 disabled:opacity-50"
-                      >
-                        Remover
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="mt-3 grid gap-2 text-xs text-slate-600 lg:hidden">
-                    <div className="flex items-center justify-between">
-                      <span>Status</span>
-                      <span>{getStatusLabel(ride.status)}</span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span>Pagamento</span>
-                      <span>{ride.paymentMethod || "-"}</span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span>Solicitada em</span>
-                      <span>{formatDateTime(ride.requestedAt)}</span>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="mt-4 flex items-center justify-between">
-            <button
-              type="button"
-              onClick={() => setPage((current) => Math.max(1, current - 1))}
-              disabled={page === 1}
-              className="rounded-xl border border-slate-200 px-4 py-2 text-sm text-[#132238] transition hover:bg-slate-50 disabled:opacity-40"
-            >
-              Página anterior
-            </button>
-            <div className="text-sm text-slate-600">
-              {page} / <span className="text-[#132238]">{totalPages}</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
-              disabled={page >= totalPages}
-              className="rounded-xl border border-slate-200 px-4 py-2 text-sm text-[#132238] transition hover:bg-slate-50 disabled:opacity-40"
-            >
-              Próxima página
-            </button>
-          </div>
+        <div className={ui.filters}>
+          <label>Buscar corrida<input type="search" value={query} placeholder="ID, pessoa ou endereço"
+            onChange={(event) => { setQuery(event.target.value); setPage(1); }} /></label>
+          <label>Status<select value={statusFilter} onChange={(event) => { setStatusFilter(event.target.value); setPage(1); }}>
+            <option value="ALL">Todos os status</option>
+            {rideStatuses.map((status) => <option key={status} value={status}>{getStatusLabel(status)}</option>)}
+          </select></label>
+          <label>Pagamento<select value={paymentFilter} onChange={(event) => { setPaymentFilter(event.target.value); setPage(1); }}>
+            <option value="ALL">Todos os meios</option>
+            {paymentMethods.map((method) => <option key={method} value={method}>{paymentLabel(method)}</option>)}
+          </select></label>
+          <label>Solicitada de<input type="date" value={startDate} max={endDate || undefined}
+            onChange={(event) => { setStartDate(event.target.value); setPage(1); }} /></label>
+          <label>Até<input type="date" value={endDate} min={startDate || undefined}
+            onChange={(event) => { setEndDate(event.target.value); setPage(1); }} /></label>
+          <button type="button" className={styles.secondary} disabled={!query && statusFilter === "ALL" && paymentFilter === "ALL" && !startDate && !endDate && page === 1} onClick={() => {
+            setQuery(""); setStatusFilter("ALL"); setPaymentFilter("ALL"); setStartDate(""); setEndDate(""); setPage(1);
+          }}>Limpar filtros</button>
         </div>
-      ) : null}
 
-      {detailRideId ? (
-        <div className="fixed inset-0 z-50 bg-black/75 px-4 py-6 backdrop-blur-sm">
-          <div className="mx-auto flex h-full max-w-6xl flex-col overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-[0_30px_80px_rgba(0,0,0,0.45)]">
-            <div className="flex items-center justify-between border-b border-slate-200 px-6 py-5">
-              <div>
-                <p className="text-xs uppercase tracking-[0.18em] text-slate-600">
-                  Detalhamento da corrida
-                </p>
-                <h2 className="mt-2 text-2xl font-semibold text-[#132238]">
-                  {detail?.id || detailRideId}
-                </h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setDetailRideId("");
-                  setDetail(null);
-                  setDetailError("");
-                }}
-                className="rounded-2xl border border-slate-200 p-3 text-[#132238] transition hover:bg-slate-50"
-              >
-                <MaterialIcon name="close" className="h-5 w-5" />
-              </button>
+        {error && <div className={ui.feedback}><AdminErrorState light message={error} /></div>}
+        {loading && <div className={ui.feedback}><AdminLoadingState light label="Buscando corridas…" /></div>}
+        {!loading && !error && !items.length && <div className={ui.feedback}><AdminEmptyState light label="Nenhuma corrida corresponde aos filtros." /></div>}
+
+        {!loading && !error && items.length > 0 && (
+          <>
+            <div className={ui.selection}>
+              <label><input type="checkbox" checked={allSelected} onChange={toggleSelectAll} disabled={Boolean(busyAction)} /> Selecionar página</label>
+              <span>{selectedIds.length ? `${selectedIds.length} selecionada(s)` : `${items.length} exibida(s) de ${total.toLocaleString("pt-BR")}`}</span>
+              {selectedIds.length > 0 && <button type="button" className={ui.dangerButton} disabled={Boolean(busyAction)} onClick={() => void handleDelete(selectedIds)}>Remover selecionadas</button>}
             </div>
+            <div className={ui.tableWrap}>
+              <table className={ui.table} role="table">
+                <caption className="sr-only">Corridas filtradas</caption>
+                <thead role="rowgroup"><tr role="row">
+                  <th scope="col" role="columnheader"><span className="sr-only">Selecionar</span></th>
+                  <th scope="col" role="columnheader">Corrida e trajeto</th><th scope="col" role="columnheader">Motorista</th>
+                  <th scope="col" role="columnheader">Status</th><th scope="col" role="columnheader">Pagamento</th>
+                  <th scope="col" role="columnheader">Ação</th>
+                </tr></thead>
+                <tbody role="rowgroup">
+                {items.map((ride) => {
+                  const passenger = getPassengerDisplayName(ride);
+                  return <tr key={ride.id} role="row">
+                    <td role="cell" className={ui.checkboxCell}>
+                      <label><input type="checkbox" checked={selectedIds.includes(ride.id)} disabled={Boolean(busyAction)}
+                        onChange={() => toggleSelection(ride.id)} aria-label={`Selecionar corrida de ${passenger}`} /></label>
+                    </td>
+                    <td role="cell" className={ui.routeCell}>
+                      <strong>{passenger}</strong><small>Solicitada em {formatDateTime(ride.requestedAt)}</small>
+                      <div className={ui.route}>
+                        <span><i />{ride.locations?.pickupAddress || "Origem não informada"}</span>
+                        <span><i />{ride.locations?.destinationAddress || "Destino não informado"}</span>
+                      </div>
+                    </td>
+                    <td role="cell" data-label="Motorista"><strong>{ride.driver?.name || "Sem motorista"}</strong>
+                      {ride.vehicle?.model && <small>{ride.vehicle.model}</small>}</td>
+                    <td role="cell" data-label="Status"><span className={styles.badge + " " + getStatusTone(ride.status)}>{getStatusLabel(ride.status)}</span></td>
+                    <td role="cell" data-label="Pagamento"><strong>{formatMoney(getRideTotalAmount(ride), getRideCurrency(ride))}</strong><small>{paymentLabel(ride.paymentMethod)}</small></td>
+                    <td role="cell" className={ui.actionsCell}><button type="button" className={styles.detailsLink} disabled={Boolean(busyAction)}
+                      onClick={() => void handleOpenDetails(ride.id)} aria-label={`Ver detalhes da corrida de ${passenger}`}>Ver detalhes <span aria-hidden="true">›</span></button></td>
+                  </tr>;
+                })}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
 
-            <div className="min-h-0 flex-1 overflow-y-auto px-6 py-6">
+        <nav className={ui.pager} aria-label="Paginação de corridas">
+          <span role="status">Página {page} de {totalPages}</span>
+          <div>
+            <button type="button" className={styles.secondary} onClick={() => setPage((current) => Math.max(1, current - 1))} disabled={page === 1 || loading || Boolean(busyAction)}>Página anterior</button>
+            <button type="button" className={styles.secondary} onClick={() => setPage((current) => Math.min(totalPages, current + 1))} disabled={page >= totalPages || loading || Boolean(busyAction)}>Próxima página</button>
+          </div>
+        </nav>
+      </section>
+      {detailRideId && (
+        <dialog ref={dialog} className={ui.dialog} aria-labelledby="ride-details-title" onCancel={(event) => {
+          event.preventDefault();
+          if (!actionRef.current) closeDetails();
+        }}>
+          <header className={ui.dialogHead}>
+            <div>
+              <h2 id="ride-details-title">Detalhes da corrida</h2>
+              <p>{detail?.passenger?.name || "Consulta operacional"} · {detail?.id || detailRideId}</p>
+            </div>
+            <button type="button" onClick={closeDetails} disabled={Boolean(busyAction)}>Fechar</button>
+          </header>
+          <div className={ui.dialogBody}>
               {detailError ? <AdminErrorState light message={detailError} /> : null}
               {detailLoading ? (
                 <AdminLoadingState light label="Carregando detalhes da corrida..." />
@@ -645,19 +462,95 @@ export default function AdminRidesPage() {
               {!detailLoading && detail ? (
                 <div className="space-y-6">
                   <section className="grid gap-4 xl:grid-cols-4">
-                    <DetailRow label="Status atual" value={detail.status} />
-                    <DetailRow label="Método de pagamento" value={detail.paymentMethod} />
+                    <DetailRow label="Status atual" value={getStatusLabel(detail.status)} />
+                    <DetailRow label="Método de pagamento" value={paymentLabel(detail.paymentMethod)} />
                     <DetailRow label="Solicitada em" value={formatDateTime(detail.requestedAt)} />
                     <DetailRow label="Concluída em" value={formatDateTime(detail.completedAt)} />
                   </section>
 
                   <section className="grid gap-6 xl:grid-cols-2">
                     <div className="rounded-[24px] border border-slate-200 bg-white p-5">
+                      <h3 className="text-lg font-semibold text-[#132238]">Origem e destino</h3>
+                      <div className="mt-4 grid gap-3">
+                        <DetailRow label="Origem" value={detail.locations?.pickup?.address} />
+                        <DetailRow
+                          label="Coordenadas origem"
+                          value={
+                            detail.locations?.pickup?.coordinates
+                              ? `${detail.locations.pickup.coordinates.latitude}, ${detail.locations.pickup.coordinates.longitude}`
+                              : "-"
+                          }
+                        />
+                        <DetailRow
+                          label="Destino"
+                          value={detail.locations?.destination?.address}
+                        />
+                        <DetailRow
+                          label="Coordenadas destino"
+                          value={
+                            detail.locations?.destination?.coordinates
+                              ? `${detail.locations.destination.coordinates.latitude}, ${detail.locations.destination.coordinates.longitude}`
+                              : "-"
+                          }
+                        />
+                      </div>
+                      {detail.locations?.pickup?.address && detail.locations?.destination?.address && (
+                        <a href={mapUrl(detail.locations.pickup.address, detail.locations.destination.address)}
+                          target="_blank" rel="noreferrer" className={styles.detailsLink}>Abrir trajeto no Google Maps ↗</a>
+                      )}
+                    </div>
+
+                    <div className="rounded-[24px] border border-slate-200 bg-white p-5">
+                      <h3 className="text-lg font-semibold text-[#132238]">Pagamento e rota</h3>
+                      <div className="mt-4 grid gap-3">
+                        <DetailRow
+                          label="Distância"
+                          value={
+                            detail.route?.distanceKm ? `${detail.route.distanceKm} km` : "-"
+                          }
+                        />
+                        <DetailRow
+                          label="Duração"
+                          value={
+                            detail.route?.durationMin ? `${detail.route.durationMin} min` : "-"
+                          }
+                        />
+                        <DetailRow label="Produto" value={detail.product?.name} />
+                        <DetailRow label="Observações" value={detail.notes} />
+                      </div>
+                    </div>
+                    <details className="rounded-xl border border-slate-200 bg-white p-4 xl:col-span-2">
+                      <summary>Ações administrativas</summary>
+                      <div className="mt-4 space-y-4">
+                        <div className="flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            onClick={() => handleReassignDriver(detail.id)}
+                            disabled={Boolean(busyAction)}
+                            className="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3 text-sm font-semibold text-[#132238] transition hover:bg-slate-100 disabled:opacity-50"
+                          >
+                            Trocar Motorista
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleCancelRide(detail.id)}
+                            disabled={Boolean(busyAction)}
+                            className="w-full rounded-2xl bg-rose-50 py-3 text-sm font-semibold text-rose-800 transition hover:brightness-110 disabled:opacity-50"
+                          >
+                            Cancelar Corrida
+                          </button>
+                          <button type="button" className={ui.dangerButton} disabled={Boolean(busyAction)} onClick={() => void handleDelete([detail.id])}>Remover registro</button>
+                        </div>
+                      </div>
+                    </details>
+                  </section>
+                  <section className="grid gap-6 xl:grid-cols-2">
+                    <div className="rounded-[24px] border border-slate-200 bg-white p-5">
                       <h3 className="text-lg font-semibold text-[#132238]">Passageiro</h3>
                       <div className="mt-4 grid gap-3">
                         <DetailRow label="Nome" value={detail.passenger?.name} />
                         <DetailRow label="ID" value={detail.passenger?.id} />
-                        <DetailRow label="Email" value={detail.passenger?.email} />
+                        <DetailRow label="E-mail" value={detail.passenger?.email} />
                         <DetailRow label="Telefone" value={detail.passenger?.phone} />
                         <DetailRow label="Status" value={detail.passenger?.authStatus} />
                       </div>
@@ -668,10 +561,10 @@ export default function AdminRidesPage() {
                       <div className="mt-4 grid gap-3">
                         <DetailRow label="Nome" value={detail.driver?.name} />
                         <DetailRow label="ID" value={detail.driver?.id} />
-                        <DetailRow label="Email" value={detail.driver?.email} />
+                        <DetailRow label="E-mail" value={detail.driver?.email} />
                         <DetailRow label="Telefone" value={detail.driver?.phone} />
                         <DetailRow label="Status" value={detail.driver?.authStatus} />
-                        <DetailRow label="Rating" value={detail.driver?.rating ?? "-"} />
+                        <DetailRow label="Avaliação" value={detail.driver?.rating ?? "-"} />
                       </div>
                     </div>
                   </section>
@@ -679,7 +572,7 @@ export default function AdminRidesPage() {
                   <section className="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
                     <div className="rounded-[24px] border border-slate-200 bg-white p-5">
                       <div className="flex items-center justify-between">
-                        <h3 className="text-lg font-semibold text-[#132238]">Tracking e status</h3>
+                        <h3 className="text-lg font-semibold text-[#132238]">Linha do tempo</h3>
                         <span className="text-sm text-slate-600">
                           {detail.timeline?.length || 0} eventos
                         </span>
@@ -753,98 +646,11 @@ export default function AdminRidesPage() {
                     </div>
                   </section>
 
-                  <section className="grid gap-6 xl:grid-cols-2">
-                    <div className="rounded-[24px] border border-slate-200 bg-white p-5">
-                      <h3 className="text-lg font-semibold text-[#132238]">Origem e destino</h3>
-                      <div className="mt-4 grid gap-3">
-                        <DetailRow label="Origem" value={detail.locations?.pickup?.address} />
-                        <DetailRow
-                          label="Coordenadas origem"
-                          value={
-                            detail.locations?.pickup?.coordinates
-                              ? `${detail.locations.pickup.coordinates.latitude}, ${detail.locations.pickup.coordinates.longitude}`
-                              : "-"
-                          }
-                        />
-                        <DetailRow
-                          label="Destino"
-                          value={detail.locations?.destination?.address}
-                        />
-                        <DetailRow
-                          label="Coordenadas destino"
-                          value={
-                            detail.locations?.destination?.coordinates
-                              ? `${detail.locations.destination.coordinates.latitude}, ${detail.locations.destination.coordinates.longitude}`
-                              : "-"
-                          }
-                        />
-                      </div>
-                    </div>
-
-                    <div className="rounded-[24px] border border-slate-200 bg-white p-5">
-                      <h3 className="text-lg font-semibold text-[#132238]">Pagamento e rota</h3>
-                      <div className="mt-4 grid gap-3">
-                        <DetailRow
-                          label="Distância"
-                          value={
-                            detail.route?.distanceKm ? `${detail.route.distanceKm} km` : "-"
-                          }
-                        />
-                        <DetailRow
-                          label="Duração"
-                          value={
-                            detail.route?.durationMin ? `${detail.route.durationMin} min` : "-"
-                          }
-                        />
-                        <DetailRow label="Produto" value={detail.product?.name} />
-                        <DetailRow label="Observações" value={detail.notes} />
-                      </div>
-                    </div>
-                    <div className="rounded-[24px] border border-slate-200 bg-white p-5">
-                      <h3 className="text-lg font-semibold text-[#132238]">Mapa e Ações</h3>
-                      <div className="mt-4 space-y-4">
-                        <div className="aspect-video w-full overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
-                          <div className="flex h-full flex-col items-center justify-center p-4 text-center">
-                            <MaterialIcon name="map" className="mb-2 h-8 w-8 text-slate-600" />
-                            <p className="text-xs text-slate-600">Visualize o trajeto no Google Maps</p>
-                            <a
-                              href={`https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(detail.locations?.pickup?.address || "")}&destination=${encodeURIComponent(detail.locations?.destination?.address || "")}`}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="mt-2 text-sm font-semibold text-[#a41159] hover:underline"
-                            >
-                              Abrir Trajeto Completo ↗
-                            </a>
-                          </div>
-                        </div>
-
-                        <div className="flex flex-col gap-3">
-                          <button
-                            type="button"
-                            onClick={() => handleReassignDriver(detail.id)}
-                            disabled={busyAction === "REASSIGNING"}
-                            className="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3 text-sm font-semibold text-[#132238] transition hover:bg-slate-100 disabled:opacity-50"
-                          >
-                            Trocar Motorista
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleCancelRide(detail.id)}
-                            disabled={busyAction === "CANCELING"}
-                            className="w-full rounded-2xl bg-rose-50 py-3 text-sm font-semibold text-rose-800 transition hover:brightness-110 disabled:opacity-50"
-                          >
-                            Cancelar Corrida
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  </section>
                 </div>
               ) : null}
-            </div>
           </div>
-        </div>
-      ) : null}
-    </AdminPageShell>
+        </dialog>
+      )}
+    </div>
   );
 }

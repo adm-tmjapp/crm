@@ -66,3 +66,12 @@ na cotação. Um tipo ativo com tarifa inativa fica fora das novas ofertas;
 sem tarifa válida pode aparecer sem preço, mas não pode ser escolhido.
 A tela lê o nome salvo da tarifa, exige uma tarifa ativa para publicar
 e inicia novos tipos como inativos. Não aplica alterações na tarifa ou no preço.
+
+## Gestão de corridas
+
+A consulta combina contagens por status, filtros no servidor e tabela com
+origem e destino. Os cartões de status respeitam busca, data e pagamento;
+o status selecionado filtra a lista, não os cartões vizinhos. CSV exporta
+a página exibida. Listas móveis mantêm seleção, leitura e acesso ao trajeto.
+Detalhes dão prioridade a status, trajeto e pagamento; ações administrativas
+ficam separadas da consulta e remover um registro pede confirmação.
