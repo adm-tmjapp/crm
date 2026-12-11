@@ -1,19 +1,16 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
-import styles from "@/components/admin/admin-design.module.css";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { AdminPeopleDirectory } from "@/components/admin/admin-people-directory";
 import { AdminPageShell } from "@/components/admin/admin-page-shell";
 import {
-  AdminEmptyState,
   AdminErrorState,
   AdminLoadingState
 } from "@/components/admin/admin-state";
 import { MaterialIcon } from "@/components/admin/material-icon";
 import {
   getPassengerDetails,
-  listUsers,
-  type AdminPassengerDetails,
-  type AdminUser
+  type AdminPassengerDetails
 } from "@/services/admin-content-service";
 
 const statusLabels: Record<string, string> = {
@@ -39,222 +36,53 @@ function formatCurrency(value?: number | null) {
 }
 
 export default function AdminPassengersPage() {
-  const [items, setItems] = useState<AdminUser[]>([]);
-  const [query, setQuery] = useState("");
-  const [authStatusFilter, setAuthStatusFilter] = useState("ALL");
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
   const [selectedPassenger, setSelectedPassenger] = useState<AdminPassengerDetails | null>(null);
   const [detailsLoading, setDetailsLoading] = useState(false);
   const [detailsError, setDetailsError] = useState("");
+  const openRequest = useRef(false);
+  const previousFocus = useRef<HTMLElement | null>(null);
+  const detailRegion = useRef<HTMLDivElement | null>(null);
+  const detailMode = detailsLoading || Boolean(detailsError || selectedPassenger);
 
   useEffect(() => {
-    async function load() {
-      setLoading(true);
-      setError("");
+    if (detailMode) detailRegion.current?.focus();
+  }, [detailMode]);
 
-      try {
-        const payload = await listUsers({ role: "passenger", page: 1, limit: 100 });
-        setItems(payload.users || []);
-      } catch (loadError) {
-        setError(
-          loadError instanceof Error ? loadError.message : "Falha ao carregar passageiros."
-        );
-      } finally {
-        setLoading(false);
-      }
-    }
-
-    load();
-  }, []);
-
-  const filteredItems = useMemo(() => {
-    const normalizedQuery = query.trim().toLowerCase();
-
-    return items.filter((item) => {
-      const matchesQuery = !normalizedQuery
-        ? true
-        : [item.name, item.email, item.phone]
-            .filter(Boolean)
-            .some((value) => String(value).toLowerCase().includes(normalizedQuery));
-
-      const matchesAuthStatus =
-        authStatusFilter === "ALL" ? true : item.authStatus === authStatusFilter;
-
-      return matchesQuery && matchesAuthStatus;
-    });
-  }, [authStatusFilter, items, query]);
-
-  async function handleOpenDetails(passenger: AdminUser) {
+  async function handleOpenDetails(userId: string) {
+    if (openRequest.current) return;
+    openRequest.current = true;
+    previousFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setDetailsLoading(true);
     setDetailsError("");
-    setSelectedPassenger(null);
-
     try {
-      setSelectedPassenger(await getPassengerDetails(passenger.id));
-    } catch (loadError) {
-      setDetailsError(
-        loadError instanceof Error ? loadError.message : "Falha ao carregar detalhes do passageiro."
-      );
+      setSelectedPassenger(await getPassengerDetails(userId));
+    } catch {
+      setDetailsError("Não foi possível carregar o perfil deste passageiro. Volte à lista e tente novamente.");
     } finally {
+      openRequest.current = false;
       setDetailsLoading(false);
     }
   }
 
-  if (detailsLoading || detailsError || selectedPassenger) {
-    return (
-      <AdminPageShell variant="operational"
-        title="Detalhes do passageiro"
-        description="Visão completa para atendimento, segurança e acompanhamento operacional."
-      >
-        <PassengerDetailsPanel
-          details={selectedPassenger}
-          loading={detailsLoading}
-          error={detailsError}
-          onClose={() => {
-            setSelectedPassenger(null);
-            setDetailsError("");
-          }}
-        />
-      </AdminPageShell>
-    );
+  function close() {
+    if (openRequest.current) return;
+    setSelectedPassenger(null);
+    setDetailsError("");
+    requestAnimationFrame(() => previousFocus.current?.focus());
   }
 
   return (
-    <AdminPageShell variant="operational"
-      title="Passageiros"
-      description="Consulte cadastros, histórico de viagens e dados de atendimento."
-    >
-      {error ? <AdminErrorState light message={error} /> : null}
-      {loading ? <AdminLoadingState light label="Carregando passageiros..." /> : null}
-
-      {!loading ? (
-        <section className="rounded-xl border border-slate-200 bg-white p-4">
-          <div className="grid gap-4 xl:grid-cols-[1.3fr_0.7fr_auto]">
-            <label className="block">
-              <span className="mb-2 block text-[12px] font-medium uppercase tracking-[0.08em] text-slate-600">
-                Buscar passageiro
-              </span>
-              <input
-                type="text"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="Nome, email ou telefone"
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-[14px] text-[#132238] outline-none placeholder:text-slate-500"
-              />
-            </label>
-
-            <label className="block">
-              <span className="mb-2 block text-[12px] font-medium uppercase tracking-[0.08em] text-slate-600">
-                Status
-              </span>
-              <select
-                value={authStatusFilter}
-                onChange={(event) => setAuthStatusFilter(event.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-[14px] text-[#132238] outline-none"
-              >
-                <option value="ALL">Todos</option>
-                <option value="ACTIVE">Ativos</option>
-                <option value="PENDING_EMAIL">Pendente de email</option>
-                <option value="PENDING_PHONE">Pendente de telefone</option>
-                <option value="BLOCKED">Bloqueados</option>
-              </select>
-            </label>
-
-            <div className="flex items-end">
-              <button
-                type="button"
-                onClick={() => {
-                  setQuery("");
-                  setAuthStatusFilter("ALL");
-                }}
-                className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm font-medium text-[#132238] transition hover:bg-slate-50"
-              >
-                Limpar
-              </button>
-            </div>
-          </div>
-
-          <div className="mt-4 flex flex-wrap items-center gap-3 text-[13px] text-slate-600">
-            <span>
-              Exibindo <span className="text-[#132238]">{filteredItems.length}</span> de{" "}
-              <span className="text-[#132238]">{items.length}</span> passageiros carregados
-            </span>
-            {query ? (
-              <span className="rounded-lg bg-blue-50 px-2.5 py-1 text-blue-800">
-                Busca: {query}
-              </span>
-            ) : null}
-          </div>
-        </section>
-      ) : null}
-
-      {!loading && !items.length ? (
-        <AdminEmptyState light label="Nenhum passageiro encontrado." />
-      ) : null}
-
-      {!loading && items.length && !filteredItems.length ? (
-        <AdminEmptyState light label="Nenhum passageiro desta lista corresponde aos filtros." />
-      ) : null}
-
-      {!loading && filteredItems.length ? (
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-          <div className={styles.tableWrap}>
-            <table className={styles.driverTable} role="table">
-              <caption className="sr-only">Lista operacional de passageiros</caption>
-              <thead role="rowgroup" className="border-b border-slate-200 bg-slate-50 text-[11px] uppercase tracking-[0.08em] text-slate-600">
-                <tr role="row">
-                  <th scope="col" role="columnheader" className="px-5 py-4 font-medium">Passageiro</th>
-                  <th scope="col" role="columnheader" className="px-5 py-4 font-medium">Contato</th>
-                  <th scope="col" role="columnheader" className="px-5 py-4 font-medium">Status</th>
-                  <th scope="col" role="columnheader" className="px-5 py-4 font-medium">Cadastro</th>
-                  <th scope="col" role="columnheader" className="px-5 py-4 text-right font-medium">Ação</th>
-                </tr>
-              </thead>
-              <tbody role="rowgroup" className="divide-y divide-slate-200">
-                {filteredItems.map((item) => (
-                  <tr role="row" key={item.id} className="transition hover:bg-slate-50">
-                    <td role="cell" className="px-5 py-4">
-                      <div className="flex min-w-0 items-center gap-3">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-100 text-blue-800">
-                          <MaterialIcon name="person" className="h-5 w-5" />
-                        </div>
-                        <div className="min-w-0 break-all">
-                          <p className="truncate font-medium text-[#132238]">{item.name || "Passageiro sem nome"}</p>
-                          <p className="truncate text-xs text-slate-600">ID: {item.id}</p>
-                        </div>
-                      </div>
-                    </td>
-                    <td role="cell" data-label="Contato" className="px-5 py-4 text-sm text-slate-700">
-                      <p>{item.email || "E-mail não informado"}</p>
-                      <p className="mt-1 text-xs text-slate-600">{item.phone || "Telefone não informado"}</p>
-                    </td>
-                    <td role="cell" data-label="Status" className="px-5 py-4">
-                      <span className={styles.badge + " " + (item.authStatus === "ACTIVE" ? styles.good : item.authStatus === "BLOCKED" ? styles.danger : styles.pending)}>
-                        {labelForStatus(item.authStatus)}
-                      </span>
-                    </td>
-                    <td role="cell" data-label="Cadastro" className="px-5 py-4 text-sm text-slate-600">
-                      {item.createdAt ? new Date(item.createdAt).toLocaleDateString("pt-BR") : "-"}
-                    </td>
-                    <td role="cell" className="px-5 py-4 text-right">
-                      <button
-                        type="button"
-                        onClick={() => handleOpenDetails(item)}
-                        className="inline-flex items-center gap-2 rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold text-[#a41159] transition hover:bg-[#C4146B] hover:text-[#132238]"
-                      >
-                        Detalhes <span aria-hidden="true">›</span>
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+    <>
+      <div hidden={detailMode}><AdminPeopleDirectory role="passenger" onOpen={id => void handleOpenDetails(id)} /></div>
+      {detailMode && (
+        <div ref={detailRegion} tabIndex={-1}>
+          <AdminPageShell variant="operational" title="Perfil do passageiro"
+            description="Consulte o cadastro e o histórico de atendimento.">
+            <PassengerDetailsPanel details={selectedPassenger} loading={detailsLoading} error={detailsError} onClose={close} />
+          </AdminPageShell>
         </div>
-      ) : null}
-
-    </AdminPageShell>
+      )}
+    </>
   );
 }
 
@@ -271,14 +99,9 @@ function PassengerDetailsPanel({
 }) {
   return (
     <div className="min-h-[60vh]">
-      <section className="w-full rounded-[28px] border border-slate-200 bg-white p-5 shadow-2xl md:p-7">
-        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-5">
-          <div>
-            <p className="text-xs font-medium uppercase tracking-[0.12em] text-[#a41159]">Atendimento CRM · Passageiros</p>
-            <h2 className="mt-1 text-2xl font-semibold text-[#132238]">Detalhes do passageiro</h2>
-            <p className="mt-1 text-sm text-slate-600">Visão consolidada para suporte, segurança e acompanhamento operacional.</p>
-          </div>
-          <button type="button" onClick={onClose} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50" aria-label="Voltar para passageiros"><MaterialIcon name="arrow_back" className="h-5 w-5" />Voltar</button>
+      <section className="w-full rounded-[28px] border border-slate-200 bg-white p-5 shadow-sm md:p-7">
+        <div className="flex border-b border-slate-200 pb-4">
+          <button type="button" onClick={onClose} disabled={loading} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50" aria-label="Voltar para passageiros">← Voltar para Passageiros</button>
         </div>
 
         {loading ? <div className="py-16"><AdminLoadingState light label="Carregando detalhes do passageiro..." /></div> : null}
@@ -319,7 +142,7 @@ function PassengerDetailsContent({ details }: { details: AdminPassengerDetails }
         </div>
       </section>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-2 lg:grid-cols-3 2xl:grid-cols-6">
         <SummaryCard label="Total de corridas" value={details.summary.totalRides || 0} icon="route" />
         <SummaryCard label="Corridas concluídas" value={details.summary.completedRides || 0} icon="check_circle" />
         <SummaryCard label="Corridas canceladas" value={details.summary.canceledRides || 0} icon="cancel" />
@@ -328,7 +151,7 @@ function PassengerDetailsContent({ details }: { details: AdminPassengerDetails }
         <SummaryCard label="Tickets abertos" value={details.summary.openSupportTickets || 0} icon="support_agent" />
       </div>
 
-      <nav className="flex gap-2 overflow-x-auto rounded-2xl border border-slate-200 bg-slate-50 p-2" aria-label="Seções do passageiro">
+      <nav className="flex flex-wrap gap-2 rounded-xl border border-slate-200 bg-slate-50 p-2" aria-label="Seções do passageiro">
         {([
           ["overview", "Visão geral", "dashboard"],
           ["trips", "Corridas", "route"],

@@ -36,3 +36,17 @@ permanecem a busca e os filtros do servidor, paginação e exportação CSV.
 - Menu recolhível em telas menores. Tabelas financeiras mantêm todas as
   colunas com rolagem horizontal local, sem alargar o restante da página.
 - Nenhuma regra de negócio, rota pública, API ou configuração de deploy mudou.
+
+
+## Gestão de pessoas
+
+Motoristas e Passageiros usam o mesmo diretório, com paginação da API de
+25 cadastros. Status da conta filtra a base; texto e etapa do cadastro
+filtram somente a página atual. O painel distingue o total retornado pela
+API das contagens da página; conta ativa não indica presença online.
+A busca da página aceita nomes sem acentos e telefone com ou sem formatação.
+
+Abrir um perfil mantém a página e filtros para a volta. Em Motoristas, as
+ações de conta ficam em Gerenciar acesso e continuam pedindo confirmação.
+Em Passageiros, o perfil reúne corridas, pagamentos, suporte e segurança,
+sem introduzir operações de escrita. A API não mudou.

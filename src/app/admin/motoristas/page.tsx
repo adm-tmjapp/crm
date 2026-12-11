@@ -1,18 +1,17 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { AdminPeopleDirectory } from "@/components/admin/admin-people-directory";
+import people from "@/components/admin/admin-people.module.css";
 import styles from "@/components/admin/admin-design.module.css";
 import { MaterialIcon } from "@/components/admin/material-icon";
 import {
   AdminApiError,
   blockUser,
   getDriverDetails,
-  listUsers,
   resetDriverOnboarding,
   unblockUser,
-  type AdminDriverDetails,
-  type AdminUser
+  type AdminDriverDetails
 } from "@/services/admin-content-service";
 
 const onboardingStepLabels: Record<string, string> = {
@@ -77,232 +76,97 @@ function securityEventLabel(action?: string | null) {
 }
 
 export default function AdminDriversPage() {
-  const [items, setItems] = useState<AdminUser[]>([]);
-  const [query, setQuery] = useState("");
-  const [authStatusFilter, setAuthStatusFilter] = useState("ALL");
-  const [onboardingFilter, setOnboardingFilter] = useState("ALL");
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [busyId, setBusyId] = useState("");
+  const [revision, setRevision] = useState(0);
+  const [actionError, setActionError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [busy, setBusy] = useState(false);
   const [selectedDriver, setSelectedDriver] = useState<AdminDriverDetails | null>(null);
-  const [listTotal, setListTotal] = useState<number | null>(null);
   const [detailsLoading, setDetailsLoading] = useState(false);
   const [detailsError, setDetailsError] = useState("");
-
-  async function load() {
-    setLoading(true);
-    setError("");
-    try {
-      const payload = await listUsers({ role: "driver", page: 1, limit: 100 });
-      setItems(payload.users || []);
-      setListTotal(payload.total ?? null);
-    } catch (loadError) {
-      setError(
-        loadError instanceof Error ? loadError.message : "Falha ao carregar motoristas."
-      );
-    } finally {
-      setLoading(false);
-    }
-  }
+  const openRequest = useRef(false);
+  const writing = useRef(false);
+  const previousFocus = useRef<HTMLElement | null>(null);
+  const detailHeading = useRef<HTMLHeadingElement | null>(null);
+  const detailMode = detailsLoading || Boolean(detailsError || selectedDriver);
 
   useEffect(() => {
-    load();
-  }, []);
+    if (detailMode) detailHeading.current?.focus();
+  }, [detailMode]);
 
-  function removeUserFromList(userId: string) {
-    setItems((currentItems) => currentItems.filter((item) => item.id !== userId));
-  }
-
-  async function handleBlock(userId: string) {
-    setBusyId(userId);
-    try {
-      await blockUser(userId);
-      setSelectedDriver(null);
-      await load();
-    } catch (actionError) {
-      setError(
-        actionError instanceof Error ? actionError.message : "Falha ao bloquear motorista."
-      );
-    } finally {
-      setBusyId("");
-    }
-  }
-
-  async function handleUnblock(userId: string) {
-    setBusyId(userId);
-    try {
-      await unblockUser(userId);
-      setSelectedDriver(null);
-      await load();
-    } catch (actionError) {
-      if (actionError instanceof AdminApiError && actionError.status === 404) {
-        removeUserFromList(userId);
-        setSelectedDriver(null);
-        setError(
-          `${actionError.message} O registro foi removido da lista local porque não existe mais na base atual.`
-        );
-        return;
-      }
-      setError(
-        actionError instanceof Error ? actionError.message : "Falha ao desbloquear motorista."
-      );
-    } finally {
-      setBusyId("");
-    }
-  }
-
-  async function handleResetOnboarding(userId: string) {
-    setBusyId(`reset-${userId}`);
-    try {
-      await resetDriverOnboarding(userId);
-      setSelectedDriver(null);
-      await load();
-    } catch (actionError) {
-      setError(
-        actionError instanceof Error
-          ? actionError.message
-          : "Falha ao resetar onboarding do motorista."
-      );
-    } finally {
-      setBusyId("");
-    }
+  function closeDetails() {
+    if (detailsLoading || writing.current) return;
+    setSelectedDriver(null);
+    setDetailsError("");
+    setActionError("");
+    requestAnimationFrame(() => previousFocus.current?.focus());
   }
 
   async function handleOpenDetails(userId: string) {
+    if (openRequest.current) return;
+    openRequest.current = true;
+    previousFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setNotice("");
     setDetailsLoading(true);
     setDetailsError("");
-    setSelectedDriver(null);
+    setActionError("");
     try {
       setSelectedDriver(await getDriverDetails(userId));
-    } catch (detailsLoadError) {
-      setDetailsError(
-        detailsLoadError instanceof Error
-          ? detailsLoadError.message
-          : "Falha ao carregar detalhes do motorista."
-      );
+    } catch {
+      setDetailsError("Não foi possível carregar o perfil deste motorista. Volte à lista e tente novamente.");
     } finally {
+      openRequest.current = false;
       setDetailsLoading(false);
     }
   }
 
-  const filteredItems = useMemo(() => {
-    const normalizedQuery = query.trim().toLowerCase();
-
-    return items.filter((item) => {
-      const matchesQuery = !normalizedQuery
-        ? true
-        : [item.name, item.email, item.phone]
-            .filter(Boolean)
-            .some((value) => String(value).toLowerCase().includes(normalizedQuery));
-
-      const matchesAuthStatus =
-        authStatusFilter === "ALL" ? true : item.authStatus === authStatusFilter;
-
-      const matchesOnboarding =
-        onboardingFilter === "ALL"
-          ? true
-          : (item.onboardingStatus || "PENDING") === onboardingFilter;
-
-      return matchesQuery && matchesAuthStatus && matchesOnboarding;
-    });
-  }, [authStatusFilter, items, onboardingFilter, query]);
-
-  const operations = [
-    { label: "Na lista", value: items.length, icon: "groups" },
-    { label: "Ativos", value: items.filter((item) => item.authStatus === "ACTIVE").length, icon: "check" },
-    { label: "Em análise", value: items.filter((item) => item.onboardingStatus === "UNDER_REVIEW").length, icon: "fact_check" },
-    { label: "Cadastro pendente", value: items.filter((item) => !item.onboardingStatus || item.onboardingStatus === "PENDING").length, icon: "person_pin" }
-  ];
-
-  function closeDetails() {
-    setSelectedDriver(null);
-    setDetailsError("");
-    setError("");
-  }
-
-  if (detailsLoading || detailsError || selectedDriver) {
-    return (
-      <div className={styles.page}>
-        <button type="button" className={styles.secondary} onClick={closeDetails} disabled={detailsLoading}>Voltar para Motoristas</button>
-        {detailsLoading && <p role="status" className={styles.notice}>Carregando detalhes do motorista…</p>}
-        {(detailsError || error) && <p role="alert" className={styles.error}>{detailsError || error}</p>}
-        {selectedDriver && <DriverDetailsPanel details={selectedDriver} busy={Boolean(busyId)}
-          onAccountChange={() => {
-            const blocked = selectedDriver.user.authStatus === "BLOCKED";
-            const name = selectedDriver.user.name || "este motorista";
-            if (!busyId && window.confirm(blocked ? `Desbloquear ${name}?` : `Bloquear a conta de ${name}?`)) {
-              void (blocked ? handleUnblock(selectedDriver.user.id) : handleBlock(selectedDriver.user.id));
-            }
-          }}
-          onReset={() => {
-            const name = selectedDriver.user.name || "este motorista";
-            if (!busyId && window.confirm(`Resetar o cadastro de ${name} e reabrir as etapas de onboarding?`)) {
-              void handleResetOnboarding(selectedDriver.user.id);
-            }
-          }}
-        />}
-      </div>
-    );
+  async function runAccountAction(action: "block" | "unblock" | "reset") {
+    if (writing.current || !selectedDriver) return;
+    const { id, name } = selectedDriver.user;
+    const person = name || "este motorista";
+    const prompts = { block: `Bloquear a conta de ${person}?`, unblock: `Desbloquear ${person}?`, reset: `Reabrir as etapas do cadastro de ${person}?` };
+    if (!window.confirm(prompts[action])) return;
+    writing.current = true;
+    setBusy(true);
+    setActionError("");
+    try {
+      if (action === "block") await blockUser(id);
+      if (action === "unblock") await unblockUser(id);
+      if (action === "reset") await resetDriverOnboarding(id);
+      setRevision(v => v + 1);
+      setNotice(action === "block" ? "Conta bloqueada." : action === "unblock" ? "Conta desbloqueada." : "Etapas do cadastro reabertas.");
+      setSelectedDriver(null);
+    } catch (error) {
+      if (error instanceof AdminApiError && error.status === 404) {
+        setRevision(v => v + 1);
+        setNotice("O cadastro não foi encontrado. A lista foi atualizada.");
+        setSelectedDriver(null);
+      } else {
+        setActionError("Não foi possível confirmar a ação. Confira o perfil antes de tentar novamente.");
+      }
+    } finally {
+      writing.current = false;
+      setBusy(false);
+    }
   }
 
   return (
-    <div className={styles.page}>
-      <div className={styles.pageHeading}>
-        <div>
-          <p className={styles.eyebrow}>Gestão operacional</p>
-          <h1>Motoristas</h1>
-          <p className={styles.description}>Acompanhe cadastros e pendências em um só lugar.</p>
-        </div>
-        <Link className={styles.primary} href="/admin/documentos">Revisar cadastros <span aria-hidden="true">→</span></Link>
+    <>
+      <div hidden={detailMode}>
+        {notice && <p role="status" className={styles.notice}>{notice}</p>}
+        <AdminPeopleDirectory role="driver" revision={revision} onOpen={id => void handleOpenDetails(id)} />
       </div>
-
-      {error && <div role="alert" className={styles.error}>{error} <button type="button" className={styles.secondary} onClick={() => void load()}>Tentar novamente</button></div>}
-      {loading ? <p role="status" className={styles.notice}>Carregando motoristas…</p> : (
-        <>
-          {(!error || items.length > 0) && <div className={styles.metrics} aria-label="Resumo da lista">
-            {operations.map((metric) => <div className={styles.metric} key={metric.label}><span>{metric.label}</span><strong>{metric.value}</strong><MaterialIcon name={metric.icon} className={styles.metricIcon} /></div>)}
-          </div>}
-
-          <section className={styles.panel} aria-labelledby="drivers-list-title">
-            <div className={styles.panelHeading}><h2 id="drivers-list-title">Lista de motoristas</h2><p>Consulte o status da conta e a etapa do cadastro.</p></div>
-            <div className={styles.filters}>
-              <label>Buscar motorista<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Nome, e-mail ou telefone" /></label>
-              <label>Status<select value={authStatusFilter} onChange={(event) => setAuthStatusFilter(event.target.value)}>
-                <option value="ALL">Todos</option><option value="ACTIVE">Ativos</option><option value="PENDING">Pendentes</option><option value="PENDING_EMAIL">E-mail pendente</option><option value="UNDER_REVIEW">Em análise</option><option value="BLOCKED">Bloqueados</option><option value="INACTIVE">Inativos</option>
-              </select></label>
-              <label>Onboarding<select value={onboardingFilter} onChange={(event) => setOnboardingFilter(event.target.value)}>
-                <option value="ALL">Todos</option><option value="COMPLETED">Completo</option><option value="UNDER_REVIEW">Em análise</option><option value="PENDING">Pendente</option>
-              </select></label>
-              <button type="button" className={styles.secondary} onClick={() => { setQuery(""); setAuthStatusFilter("ALL"); setOnboardingFilter("ALL"); }}>Limpar</button>
-            </div>
-            {filteredItems.length === 0 ? <p className={styles.notice}>{error ? "A lista não está disponível." : "Nenhum motorista encontrado."}</p> : (
-              <div className={styles.tableWrap}>
-                <table className={styles.driverTable} role="table">
-                  <caption className="sr-only">Tabela operacional de motoristas</caption>
-                  <thead role="rowgroup"><tr role="row">
-                    <th scope="col" role="columnheader">Motorista</th><th scope="col" role="columnheader">Status da conta</th><th scope="col" role="columnheader">Onboarding</th><th scope="col" role="columnheader">Cadastro</th><th scope="col" role="columnheader">Ações</th>
-                  </tr></thead>
-                  <tbody role="rowgroup">
-                    {filteredItems.map((item) => {
-                      const name = item.name || "Motorista sem nome";
-                      const initials = name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
-                      return <tr key={item.id} role="row">
-                        <td role="cell"><div className={styles.driver}><span aria-hidden="true" className={styles.avatar}>{initials}</span><div><strong>{name}</strong><small>{item.email || item.phone || "Sem contato"}</small></div></div></td>
-                        <td role="cell" data-label="Status da conta"><span className={`${styles.badge} ${statusTone(item.authStatus)}`}>{labelForStatus(item.authStatus)}</span></td>
-                        <td role="cell" data-label="Onboarding">{labelForStatus(item.onboardingStatus)}</td>
-                        <td role="cell" data-label="Cadastro">{item.createdAt ? new Date(item.createdAt).toLocaleDateString("pt-BR") : "—"}</td>
-                        <td role="cell"><button type="button" aria-label={`Detalhes de ${name}`} onClick={() => void handleOpenDetails(item.id)} className={styles.detailsLink}>Detalhes <span aria-hidden="true">›</span></button></td>
-                      </tr>;
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
-            <p className={styles.tableFooter} aria-live="polite">Exibindo {filteredItems.length} de {items.length} motoristas carregados{listTotal !== null && listTotal > items.length ? ` · ${listTotal} na base` : ""}</p>
-          </section>
-        </>
+      {detailMode && (
+        <div className={styles.page}>
+          <button type="button" className={styles.secondary} onClick={closeDetails} disabled={detailsLoading || busy}>Voltar para Motoristas</button>
+          <h1 ref={detailHeading} tabIndex={-1} className="sr-only">Perfil do motorista</h1>
+          {detailsLoading && <p role="status" className={styles.notice}>Carregando perfil do motorista…</p>}
+          {(detailsError || actionError) && <p role="alert" className={styles.error}>{detailsError || actionError}</p>}
+          {selectedDriver && <DriverDetailsPanel details={selectedDriver} busy={busy}
+            onAccountChange={() => void runAccountAction(selectedDriver.user.authStatus === "BLOCKED" ? "unblock" : "block")}
+            onReset={() => void runAccountAction("reset")} />}
+        </div>
       )}
-    </div>
+    </>
   );
 }
 
@@ -344,24 +208,27 @@ function DriverDetailsPanel({
               {details.user.email || details.user.phone || "Sem contato"}
             </p>
           </div>
-          <div className={styles.sensitiveActions}>
+          <details className={people.recordActions}>
+            <summary>Gerenciar acesso</summary>
+            <div className={styles.sensitiveActions}>
             <button type="button" className={styles.secondary} onClick={onAccountChange} disabled={busy}>
               {details.user.authStatus === "BLOCKED" ? "Desbloquear" : "Bloquear"}
             </button>
-            <button type="button" className={styles.secondary} onClick={onReset} disabled={busy}>Resetar onboarding</button>
-          </div>
+            <button type="button" className={styles.secondary} onClick={onReset} disabled={busy}>Reabrir cadastro</button>
+            </div>
+          </details>
         </div>
 
         <div className="grid gap-4 border-b border-slate-200 p-6 md:grid-cols-4 md:p-8">
           <SummaryCard label="Conta" value={labelForStatus(details.user.authStatus)} />
-          <SummaryCard label="Onboarding" value={labelForStatus(onboardingLabel)} />
+          <SummaryCard label="Etapa do cadastro" value={labelForStatus(onboardingLabel)} />
           <SummaryCard
             label="Progresso"
             value={totalSteps ? `${completedSteps} de ${totalSteps} etapas` : "Sem dados"}
           />
           <SummaryCard
             label="Próxima etapa"
-            value={onboardingStepLabels[currentStep] || currentStep}
+            value={onboardingStepLabels[currentStep] || (onboarding?.isCompleted ? "Cadastro concluído" : "Não informada")}
           />
         </div>
 
@@ -379,7 +246,7 @@ function DriverDetailsPanel({
 
         <div className="grid gap-6 p-6 md:grid-cols-[1.1fr_0.9fr] md:p-8">
           <section>
-            <SectionTitle title="Linha do tempo do onboarding" />
+            <SectionTitle title="Etapas do cadastro" />
             <div className="mt-4 space-y-3">
               {steps.map(([key, step]) => (
                 <div
