@@ -75,6 +75,12 @@ export const adminNavigationItems = [
 
 export const adminSecondaryNavigationItems = [
   {
+    label: "Mala Direta",
+    href: "/admin/cadastro/mala-direta",
+    icon: "mail",
+    group: "Sistema"
+  },
+  {
     label: "Configurações",
     href: "/admin/configurações",
     icon: "settings",

@@ -110,3 +110,5 @@ sendo de consulta, sem novas operações de escrita.
 ### Revisão e envio individual do convite
 - Convites emitidos → lote recém-gerado → Enviar por e-mail. O operador informa nome e destino, revisa remetente, destinatário e corpo e confirma separadamente. Alterar os dados exige nova revisão.
 - O código continua disponível somente enquanto o lote está na tela; não é recuperável pelo histórico. Status do provedor não significa entrega na caixa de entrada. Envio indisponível não tem botão habilitado; não há disparo em lote ou tentativa automática.
+
+- O atalho **Sistema → Mala Direta** abre **Convites emitidos** no menu lateral e no menu móvel. **Configurações → Cadastro e convites** continua abrindo o **Modo de cadastro**. As duas rotas reutilizam a mesma tela.
