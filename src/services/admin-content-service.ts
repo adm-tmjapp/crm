@@ -538,6 +538,8 @@ async function fetchJson<T>(path: string, init?: RequestInit) {
   return payload as T;
 }
 
+export { fetchJson as fetchAdminJson };
+
 export async function listPendingDocuments() {
   const payload = await fetchJson<{
     data?: { documents?: AdminDocument[] };

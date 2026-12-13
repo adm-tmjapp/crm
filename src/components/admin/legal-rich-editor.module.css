@@ -1,0 +1,9 @@
+/* Native rich-text editing preserves the browser's selection and undo stack.
+   Keep its font-size values visually identical to the structured preview. */
+.editor font[size="1"] { font-size: 10px; }
+.editor font[size="2"] { font-size: 12px; }
+.editor font[size="3"] { font-size: 14px; }
+.editor font[size="4"] { font-size: 16px; }
+.editor font[size="5"] { font-size: 18px; }
+.editor font[size="6"] { font-size: 24px; }
+.editor font[size="7"] { font-size: 32px; }

@@ -11,7 +11,8 @@ const groups = [
     { label: "Pagamentos", description: "Consulte transações e regras de Pix e cartão.", href: "/admin/pagamentos", icon: "account_balance_wallet" }
   ] },
   { title: "Controle administrativo", description: "Consulte as ações administrativas registradas pelo sistema.", links: [
-    { label: "Auditoria", description: "Veja quem realizou cada ação, quando ocorreu e qual registro foi afetado.", href: "/admin/auditoria", icon: "fact_check" }
+    { label: "Auditoria", description: "Veja quem realizou cada ação, quando ocorreu e qual registro foi afetado.", href: "/admin/auditoria", icon: "fact_check" },
+    { label: "Documentos dos apps", description: "Edite e publique políticas e termos do Passageiro e do Motorista.", href: "/admin/configurações/documentos", icon: "description" }
   ] }
 ];
 
