@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   ArrowUturnLeftIcon, ArrowUturnRightIcon, ArrowsPointingInIcon, ArrowsPointingOutIcon,
   BoldIcon, CodeBracketIcon, ItalicIcon, LinkIcon, LinkSlashIcon, ListBulletIcon, UnderlineIcon,
@@ -142,7 +143,7 @@ export function LegalRichEditor({ initialBlocks, onChange, disabled }: {
   }
   const selectedFont = editor.getAttributes("textStyle").fontFamily;
   const selectedSize = editor.getAttributes("textStyle").fontSize;
-  return (
+  const surface = (
     <>
     {expanded ? <div aria-hidden="true" className="fixed inset-0 z-[69] bg-slate-950/60" /> : null}
     <div
@@ -215,4 +216,5 @@ export function LegalRichEditor({ initialBlocks, onChange, disabled }: {
     </div>
     </>
   );
+  return expanded ? createPortal(surface, document.body) : surface;
 }
