@@ -1,6 +1,11 @@
 "use client";
 
 import { Fragment, useEffect, useState } from "react";
+import {
+  ArrowUturnLeftIcon, ArrowUturnRightIcon, ArrowsPointingInIcon, ArrowsPointingOutIcon,
+  BoldIcon, CodeBracketIcon, ItalicIcon, LinkIcon, LinkSlashIcon, ListBulletIcon, UnderlineIcon,
+  Bars3BottomLeftIcon, Bars3BottomRightIcon, Bars3CenterLeftIcon, Bars3Icon,
+} from "@heroicons/react/24/outline";
 import { EditorContent, useEditor } from "@tiptap/react";
 import { Fragment as FragmentPM, Slice } from "@tiptap/pm/model";
 import StarterKit from "@tiptap/starter-kit";
@@ -118,18 +123,16 @@ export function LegalRichEditor({ initialBlocks, onChange, disabled }: {
 
   if (!editor) return <p role="status" className="rounded-xl bg-white p-4 text-slate-700">Carregando editor…</p>;
   const chain = () => editor.chain().focus();
-  const buttons = [
-    { label: "Negrito", text: "B", style: "font-bold", active: editor.isActive("bold"), run: () => chain().toggleBold().run() },
-    { label: "Itálico", text: "I", style: "italic", active: editor.isActive("italic"), run: () => chain().toggleItalic().run() },
-    { label: "Sublinhado", text: "U", style: "underline", active: editor.isActive("underline"), run: () => chain().toggleUnderline().run() },
-    { label: "Lista com marcadores", text: "• Lista", active: editor.isActive("bulletList"), run: () => chain().toggleBulletList().run() },
-    { label: "Lista numerada", text: "1. Lista", active: editor.isActive("orderedList"), run: () => chain().toggleOrderedList().run() },
-    ...([["left", "Esquerda"], ["center", "Centro"], ["right", "Direita"], ["justify", "Justificar"]] as const)
-      .map(([align, label]) => ({ label, text: label, active: editor.isActive({ textAlign: align }), run: () => chain().setTextAlign(align).run() })),
-    { label: "Desfazer", text: "↶", unavailable: !editor.can().undo(), run: () => chain().undo().run() },
-    { label: "Refazer", text: "↷", unavailable: !editor.can().redo(), run: () => chain().redo().run() },
-    { label: "Remover formatação", text: "T×", run: () => chain().clearNodes().unsetAllMarks().unsetTextAlign().run() },
-  ];
+  const iconStyle = "h-4 w-4 shrink-0";
+  const iconClass = "inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 hover:bg-rose-50 hover:text-[#9b1759] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#9b1759] disabled:opacity-40";
+  const iconButton = (label: string, glyph: React.ReactNode, run: () => void, active?: boolean, unavailable?: boolean) => (
+    <button type="button" aria-label={label} title={label} aria-pressed={active}
+      className={iconClass + (active ? " bg-rose-100 text-[#9b1759]" : "")}
+      disabled={disabled || unavailable} onMouseDown={(event) => event.preventDefault()} onClick={run}>
+      <span aria-hidden="true" className="inline-flex">{glyph}</span>
+    </button>
+  );
+  const separator = <span aria-hidden="true" className="mx-1 h-5 w-px bg-slate-200" />;
   function addLink() {
     if (!editor || disabled) return;
     const href = legalHref(link.trim());
@@ -146,7 +149,10 @@ export function LegalRichEditor({ initialBlocks, onChange, disabled }: {
       className={"overflow-hidden rounded-xl border border-slate-300 bg-white text-slate-900 " +
         (expanded ? "fixed inset-3 z-[70] flex flex-col shadow-2xl sm:inset-8 xl:inset-x-24 [&_.tiptap]:h-full [&_.tiptap]:max-h-none" : "relative")}
       role={expanded ? "region" : undefined} aria-label={expanded ? "Editor expandido" : undefined}>
-      <div role="group" aria-label="Formatação do documento" className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-slate-200 bg-slate-50 px-3 py-2">
+      <div role="group" aria-label="Formatação do documento" className="flex shrink-0 flex-wrap items-center gap-1 border-b border-slate-200 bg-slate-50 px-3 py-2">
+        {iconButton("Desfazer", <ArrowUturnLeftIcon className={iconStyle} />, () => chain().undo().run(), undefined, !editor.can().undo())}
+        {iconButton("Refazer", <ArrowUturnRightIcon className={iconStyle} />, () => chain().redo().run(), undefined, !editor.can().redo())}
+        {separator}
         <select aria-label="Estilo do parágrafo" className={control} disabled={disabled}
           value={editor.isActive("heading", { level: 1 }) ? "h1" : editor.isActive("heading", { level: 2 }) ? "h2" : "p"}
           onChange={(event) => {
@@ -154,8 +160,21 @@ export function LegalRichEditor({ initialBlocks, onChange, disabled }: {
             if (style === "p") chain().setParagraph().run();
             else chain().setHeading({ level: style === "h1" ? 1 : 2 }).run();
           }}>
-          <option value="p">Texto normal</option><option value="h1">Título</option><option value="h2">Subtítulo</option>
+          <option value="p">Parágrafo</option><option value="h1">Título 1</option><option value="h2">Título 2</option>
         </select>
+        {separator}
+        {iconButton("Negrito", <BoldIcon className={iconStyle} />, () => chain().toggleBold().run(), editor.isActive("bold"))}
+        {iconButton("Itálico", <ItalicIcon className={iconStyle} />, () => chain().toggleItalic().run(), editor.isActive("italic"))}
+        {iconButton("Sublinhado", <UnderlineIcon className={iconStyle} />, () => chain().toggleUnderline().run(), editor.isActive("underline"))}
+        <button type="button" className={iconClass} disabled={disabled} aria-label="Inserir link" title="Inserir link" aria-expanded={editingLink}
+          onMouseDown={(event) => event.preventDefault()} onClick={() => {
+            setEditingLink(!editingLink); setLink(editor.getAttributes("link").href ?? ""); setLinkError("");
+          }}><LinkIcon aria-hidden="true" className={iconStyle} /></button>
+        {editor.isActive("link") && iconButton("Remover link", <LinkSlashIcon className={iconStyle} />, () => chain().extendMarkRange("link").unsetLink().run())}
+        {iconButton("Lista com marcadores", <ListBulletIcon className={iconStyle} />, () => chain().toggleBulletList().run(), editor.isActive("bulletList"))}
+        {iconButton("Lista numerada", <span className="text-xs font-bold">1.</span>, () => chain().toggleOrderedList().run(), editor.isActive("orderedList"))}
+        {iconButton("Remover formatação", <CodeBracketIcon className={iconStyle} />, () => chain().clearNodes().unsetAllMarks().unsetTextAlign().run())}
+        {separator}
         <select aria-label="Fonte do texto" className={control} disabled={disabled} value={selectedFont || ""}
           onChange={(event) => event.target.value ? chain().setFontFamily(event.target.value).run() : chain().unsetFontFamily().run()}>
           <option value="">Fonte padrão</option>
@@ -167,21 +186,15 @@ export function LegalRichEditor({ initialBlocks, onChange, disabled }: {
           {Array.from(new Set([...legalSizes.map((n) => n + "px"), ...(selectedSize ? [selectedSize] : [])])).map((size) =>
             <option key={size} value={size}>{size}</option>)}
         </select>
-        {buttons.map(({ label, text, style, active, unavailable, run }) => (
-          <button key={label} type="button" aria-label={label} title={label} aria-pressed={active}
-            className={control + (style ? " " + style : "") + (active ? " border-[#9b1759] bg-rose-50" : "")}
-            disabled={disabled || unavailable} onMouseDown={(event) => event.preventDefault()} onClick={run}>{text}</button>
-        ))}
-        <button type="button" className={control} disabled={disabled} aria-expanded={editingLink}
-          onMouseDown={(event) => event.preventDefault()} onClick={() => {
-            setEditingLink(!editingLink); setLink(editor.getAttributes("link").href ?? ""); setLinkError("");
-          }}>Inserir link</button>
-        <button type="button" className={control} disabled={disabled || !editor.isActive("link")}
-          onMouseDown={(event) => event.preventDefault()} onClick={() => chain().extendMarkRange("link").unsetLink().run()}>Remover link</button>
+        {iconButton("Alinhar à esquerda", <Bars3BottomLeftIcon className={iconStyle} />, () => chain().setTextAlign("left").run(), editor.isActive({ textAlign: "left" }))}
+        {iconButton("Centralizar", <Bars3CenterLeftIcon className={iconStyle} />, () => chain().setTextAlign("center").run(), editor.isActive({ textAlign: "center" }))}
+        {iconButton("Alinhar à direita", <Bars3BottomRightIcon className={iconStyle} />, () => chain().setTextAlign("right").run(), editor.isActive({ textAlign: "right" }))}
+        {iconButton("Justificar texto", <Bars3Icon className={iconStyle} />, () => chain().setTextAlign("justify").run(), editor.isActive({ textAlign: "justify" }))}
         <span className="flex-1" />
-        <button type="button" className={control} aria-expanded={expanded}
+        <button type="button" className={iconClass} aria-expanded={expanded}
+          aria-label={expanded ? "Sair da tela expandida" : "Expandir editor"} title={expanded ? "Sair da tela expandida" : "Expandir editor"}
           onMouseDown={(event) => event.preventDefault()} onClick={() => setExpanded(!expanded)}>
-          {expanded ? "Sair da tela expandida" : "Expandir editor"}
+          {expanded ? <ArrowsPointingInIcon aria-hidden="true" className={iconStyle} /> : <ArrowsPointingOutIcon aria-hidden="true" className={iconStyle} />}
         </button>
         {editingLink ? <div className="flex w-full flex-wrap gap-2 pt-2">
           <input type="url" aria-label="Endereço do link (HTTPS)" placeholder="https://" autoFocus value={link} disabled={disabled}

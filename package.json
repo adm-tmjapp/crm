@@ -10,6 +10,7 @@
     "deploy": "./deploy.sh"
   },
   "dependencies": {
+    "@heroicons/react": "2.2.0",
     "@tiptap/core": "3.35.2",
     "@tiptap/extension-list": "3.35.2",
     "@tiptap/extension-text-align": "3.35.2",
