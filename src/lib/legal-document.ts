@@ -1,8 +1,7 @@
 export const legalDocuments = [
-  { audience: "passenger", kind: "usage-policy", label: "Política de Uso do Passageiro" },
   { audience: "passenger", kind: "terms", label: "Termo de Uso do Passageiro" },
-  { audience: "driver", kind: "usage-policy", label: "Política de Uso do Motorista" },
   { audience: "driver", kind: "terms", label: "Termo de Uso do Motorista" },
+  { audience: "all", kind: "privacy-policy", label: "Política de Privacidade geral" },
 ] as const;
 
 export type LegalDocumentId = Pick<(typeof legalDocuments)[number], "audience" | "kind">;

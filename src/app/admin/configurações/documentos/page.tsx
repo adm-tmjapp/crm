@@ -172,7 +172,7 @@ export default function LegalDocumentsPage() {
   const history = data?.history.filter((item) => item.version !== data.published?.version) ?? [];
   return (
     <AdminPageShell title="Documentos dos apps"
-      description="Gerencie as Políticas de Uso e os Termos de Uso do Passageiro e do Motorista. Somente a versão publicada é exibida no app.">
+      description="Gerencie os Termos de Uso do Passageiro e do Motorista e a Política de Privacidade geral. Rascunhos não são públicos.">
       <Link href="/admin/configurações" onClick={(event) => {
         if (mutation.current || !mayLeave()) event.preventDefault();
       }} className="inline-flex text-sm font-semibold text-[#ef9ec8] hover:underline">← Configurações</Link>

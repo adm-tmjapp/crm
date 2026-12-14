@@ -10,3 +10,5 @@ Em **Configurações → Documentos**, o painel separa Política de Uso e Termo 
 ## Verificação em homologação
 
 Use um ambiente isolado e textos fictícios distintos para cada documento. Salve dois rascunhos em documentos diferentes, publique só um, confirme a separação dos públicos e verifique que o rascunho não publicado permanece invisível nos apps. Publique a segunda versão do mesmo texto e confira a versão antiga no histórico. Teste a perda de conexão e a rejeição de uma alteração simultânea. Em Android e iOS, valide a leitura da versão publicada e o retorno ao conteúdo de reserva quando necessário.
+
+O seletor do Admin lista apenas os dois Termos de Uso e a Política de Privacidade geral (`all/privacy-policy`). A integração da nova rota de privacidade com os apps existentes é uma entrega separada.
