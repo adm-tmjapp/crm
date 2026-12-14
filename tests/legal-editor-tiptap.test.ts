@@ -30,4 +30,3 @@ test("mantém agrupamento e ordem de listas, incluindo itens com alinhamento", (
 test("mantém a tela vazia editável sem inventar texto", () => {
   deepStrictEqual(fromEditorDocument(toEditorDocument([])), [{ kind: "p", runs: [] }]);
 });
-

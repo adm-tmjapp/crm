@@ -82,4 +82,3 @@ export function fromEditorDocument(doc: JSONContent): LegalBlock[] {
     return node.type === "paragraph" ? [paragraph(node, "p")] : [];
   });
 }
-
