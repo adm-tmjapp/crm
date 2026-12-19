@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="470" viewBox="0 0 640 470">
+  <defs>
+    <linearGradient id="city" x2="1" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#24242c"/><stop offset="1" stop-color="#17171d"/>
+    </linearGradient>
+    <pattern id="blocks" width="124" height="96" patternUnits="userSpaceOnUse" patternTransform="rotate(-15)">
+      <rect width="124" height="96" fill="#282830"/>
+      <rect x="11" y="9" width="47" height="32" rx="4" fill="#373740"/>
+      <rect x="66" y="9" width="46" height="32" rx="4" fill="#3d3944"/>
+      <rect x="11" y="49" width="101" height="37" rx="5" fill="#33333d"/>
+      <path d="M0 0H124M0 96H124M0 0V96M124 0V96" stroke="#55545e" stroke-width="2"/>
+      <path d="M20 18h30v14H20zM72 15h27v18H72zM25 58h37v19H25zM75 55h26v21H75z" fill="#454451" opacity=".65"/>
+    </pattern>
+  </defs>
+  <rect width="640" height="470" fill="url(#city)"/>
+  <path d="M0 14 640 0v452L0 470Z" fill="url(#blocks)" opacity=".88"/>
+  <path d="M-20 387 185 337l80-140 151-44L651-40M-30 185l187 11 147 138 375 30M456 490l-18-88 45-134 169-64M70 480l45-147L5 279" fill="none" stroke="#212129" stroke-width="20"/>
+  <path d="M-20 387 185 337l80-140 151-44L651-40M-30 185l187 11 147 138 375 30M456 490l-18-88 45-134 169-64M70 480l45-147L5 279" fill="none" stroke="#65636f" stroke-width="2" opacity=".7"/>
+  <path d="M146 353 181 344q15-4 21-17l54-109q9-17 26-21l121-33q17-5 28-15l43-39" fill="none" stroke="#17171d" stroke-width="15" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M146 353 181 344q15-4 21-17l54-109q9-17 26-21l121-33q17-5 28-15l43-39" fill="none" stroke="#ff549e" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="146" cy="353" r="10" fill="#ff549e" stroke="#ffe1ef" stroke-width="4"/>
+  <circle cx="474" cy="110" r="33" fill="#ff549e" opacity=".22"/>
+  <circle cx="474" cy="110" r="26" fill="#dc397f" stroke="#ff99c7" stroke-width="2"/>
+  <g transform="translate(474 110) rotate(45)">
+    <rect x="-7" y="-14" width="14" height="28" rx="5" fill="#fcecf4"/>
+    <rect x="-4.5" y="-7" width="9" height="8" rx="2" fill="#483040"/>
+    <rect x="-4" y="6" width="8" height="3" rx="1" fill="#483040"/>
+    <path d="M-6-11h3m6 0h3" stroke="#ffbd4a" stroke-width="2" stroke-linecap="round"/>
+  </g>
+</svg>

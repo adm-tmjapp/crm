@@ -1,0 +1,56 @@
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const { createHash } = require("node:crypto");
+const { readFileSync, existsSync } = require("node:fs");
+const { join } = require("node:path");
+
+const root = join(__dirname, "../public/previa-site-2");
+const html = readFileSync(join(root, "index.html"), "utf8");
+const css = readFileSync(join(root, "site.css"), "utf8");
+
+test("keeps the reviewed official logo unmodified and the map decorative", () => {
+  const logo = readFileSync(join(root, "tmj-marca-rosa.png"));
+  assert.equal(createHash("sha256").update(logo).digest("hex"),
+    "f295243649a9e8c9d2470adf4e52415f608a3d824cdb4963b74431bf2518e885");
+  assert.equal(logo.readUInt32BE(16), 512);
+  assert.equal(logo.readUInt32BE(20), 512);
+  assert.match(html, /<figure class="map-frame" aria-hidden="true">\s*<img src="mapa\.svg" alt=""/);
+});
+
+test("keeps this preview local, with reachable navigation for both invite paths", () => {
+  const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]);
+  assert.equal(ids.length, new Set(ids).size, "anchor targets must be unique");
+  for (const [, target] of html.matchAll(/\b(?:href|src)="([^"]+)"/g)) {
+    if (target.startsWith("#")) {
+      assert.ok(ids.includes(target.slice(1)), target);
+    } else {
+      assert.match(target, /^[\w.-]+$/);
+      assert.ok(existsSync(join(root, target)), target);
+    }
+  }
+  assert.match(html, /name="robots" content="noindex, nofollow"/);
+  assert.match(html, /Acesso por convite/);
+  assert.match(html, /id="convite-passageiro"/);
+  assert.match(html, /id="convite-motorista"/);
+  assert.match(html, /TMJ Tecnologia Ltda\./);
+  assert.doesNotMatch(html, /<\s*(?:script|form|iframe)\b|CNPJ|cadastro aberto/i);
+  assert.doesNotMatch(css, /url\s*\(/i);
+});
+
+test("has AA contrast in the preview palette for text and focus", () => {
+  const colors = Object.fromEntries([...css.matchAll(/--([\w-]+):\s*(#[\da-f]{3,6})/gi)]
+    .map(([, name, value]) => [name, value]));
+  const luminance = (value) => {
+    const hex = value.length === 4 ? value.slice(1).split("").map((c) => c + c).join("") : value.slice(1);
+    return [0.2126, 0.7152, 0.0722].reduce((total, weight, index) => {
+      const s = Number.parseInt(hex.slice(index * 2, index * 2 + 2), 16) / 255;
+      return total + weight * (s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4);
+    }, 0);
+  };
+  for (const [fg, bg] of [["ink", "paper"], ["muted", "paper"], ["muted", "white"],
+    ["pink", "white"], ["pink", "pale"], ["white", "graphite"]]) {
+    const [light, dark] = [luminance(colors[fg]), luminance(colors[bg])].sort((a, b) => b - a);
+    assert.ok((light + 0.05) / (dark + 0.05) >= 4.5, `${fg} on ${bg}`);
+  }
+  assert.match(css, /a:focus-visible/);
+});
