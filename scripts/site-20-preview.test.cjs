@@ -14,7 +14,10 @@ test("keeps the reviewed official logo unmodified and the map decorative", () =>
     "f295243649a9e8c9d2470adf4e52415f608a3d824cdb4963b74431bf2518e885");
   assert.equal(logo.readUInt32BE(16), 512);
   assert.equal(logo.readUInt32BE(20), 512);
-  assert.match(html, /<figure class="map-frame" aria-hidden="true">\s*<img src="mapa\.svg" alt=""/);
+  const approvedMap = readFileSync(join(root, "mapa.svg"));
+  assert.equal(createHash("sha256").update(approvedMap).digest("hex"),
+    "9d59bfdbecd90dbf962aca85a20e7df4c2e8e56a60c165316fce6a6fac4bdc62");
+  assert.match(html, /<figure class="map-frame" aria-hidden="true">\s*<img src="mapa\.svg\?v=proposta-10" alt=""/);
 });
 
 test("keeps this preview local, with reachable navigation for both invite paths", () => {
@@ -24,8 +27,8 @@ test("keeps this preview local, with reachable navigation for both invite paths"
     if (target.startsWith("#")) {
       assert.ok(ids.includes(target.slice(1)), target);
     } else {
-      assert.match(target, /^[\w.-]+$/);
-      assert.ok(existsSync(join(root, target)), target);
+      assert.match(target, /^[\w.-]+(?:\?v=[\w-]+)?$/);
+      assert.ok(existsSync(join(root, target.split("?")[0])), target);
     }
   }
   assert.match(html, /name="robots" content="noindex, nofollow"/);
@@ -33,7 +36,12 @@ test("keeps this preview local, with reachable navigation for both invite paths"
   assert.match(html, /id="convite-passageiro"/);
   assert.match(html, /id="convite-motorista"/);
   assert.match(html, /TMJ Tecnologia Ltda\./);
-  assert.doesNotMatch(html, /<\s*(?:script|form|iframe)\b|CNPJ|cadastro aberto/i);
+  assert.doesNotMatch(html, /<\s*(?:form|iframe)\b|CNPJ|cadastro aberto/i);
+  assert.deepEqual([...html.matchAll(/<script\b[^>]*>/g)].map(match => match[0]),
+    ['<script src="menu.js" defer>']);
+  assert.match(html, /href="#ajuda">Já tem convite\?/);
+  assert.match(html, /aria-expanded="false" aria-controls="menu-site" hidden/);
+  assert.equal((html.match(/Sem convite, o cadastro não está disponível nesta etapa\./g) || []).length, 2);
   assert.doesNotMatch(css, /url\s*\(/i);
 });
 
@@ -52,5 +60,5 @@ test("has AA contrast in the preview palette for text and focus", () => {
     const [light, dark] = [luminance(colors[fg]), luminance(colors[bg])].sort((a, b) => b - a);
     assert.ok((light + 0.05) / (dark + 0.05) >= 4.5, `${fg} on ${bg}`);
   }
-  assert.match(css, /a:focus-visible/);
+  assert.match(css, /a:focus-visible, button:focus-visible/);
 });

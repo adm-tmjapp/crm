@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>Tamo Junto · Prévia do Site 2.0</title>
-  <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="site.css?v=layout-2">
+  <script src="menu.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
@@ -15,7 +16,11 @@
         <img src="tmj-marca-rosa.png" alt="" width="42" height="42">
         <span>Tamo Junto</span>
       </a>
-      <nav aria-label="Navegação principal">
+      <div class="header-actions">
+        <a class="header-invite" href="#ajuda">Já tem convite?</a>
+        <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="menu-site" hidden>Menu</button>
+      </div>
+      <nav id="menu-site" aria-label="Navegação principal">
         <a href="#passageiro">Passageiro</a>
         <a href="#motorista">Motorista</a>
         <a href="#ajuda">Ajuda</a>
@@ -26,21 +31,22 @@
   <main id="conteudo" tabindex="-1">
     <section class="hero shell" aria-labelledby="titulo">
       <div class="hero-copy">
-        <p class="eyebrow">Acesso por convite <span aria-hidden="true">·</span> lançamento gradual</p>
+        <p class="eyebrow">Onde a cidade se encontra</p>
         <h1 id="titulo">Seu próximo<br class="desktop-break"> trajeto começa <em>aqui.</em></h1>
         <p class="hero-text">Conheça o Tamo Junto: um app de corridas pra quem precisa ir e pra quem quer dirigir.</p>
+        <p class="invite-note">Acesso por convite <span aria-hidden="true">·</span> lançamento gradual</p>
         <div class="hero-actions" aria-label="Escolha seu perfil">
           <a class="action primary" href="#passageiro">Sou passageiro</a>
           <a class="action secondary" href="#motorista">Sou motorista</a>
         </div>
       </div>
       <figure class="map-frame" aria-hidden="true">
-        <img src="mapa.svg" alt="" width="640" height="470">
+        <img src="mapa.svg?v=proposta-10" alt="" width="462" height="340">
       </figure>
     </section>
 
     <section class="shell paths" aria-label="Como participar do Tamo Junto">
-      <article class="path" id="passageiro" aria-labelledby="passageiro-titulo">
+      <article class="path" id="passageiro" tabindex="-1" aria-labelledby="passageiro-titulo">
         <svg class="path-icon" viewBox="0 0 28 28" aria-hidden="true" fill="none"><path d="M14 25s7-7.1 7-13a7 7 0 1 0-14 0c0 5.9 7 13 7 13Z" stroke="currentColor" stroke-width="2"/><circle cx="14" cy="12" r="2.5" stroke="currentColor" stroke-width="2"/></svg>
         <div>
           <p class="section-label">Passageiro</p>
@@ -49,7 +55,7 @@
           <a class="text-action" href="#convite-passageiro">Ver próximos passos <span aria-hidden="true">↗</span></a>
         </div>
       </article>
-      <article class="path" id="motorista" aria-labelledby="motorista-titulo">
+      <article class="path" id="motorista" tabindex="-1" aria-labelledby="motorista-titulo">
         <svg class="path-icon" viewBox="0 0 28 28" aria-hidden="true" fill="none"><circle cx="14" cy="14" r="9.5" stroke="currentColor" stroke-width="2"/><circle cx="14" cy="14" r="2.7" stroke="currentColor" stroke-width="2"/><path d="M5 13h6m6 0h6m-9 4v6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
         <div>
           <p class="section-label">Motorista</p>
@@ -60,16 +66,16 @@
       </article>
     </section>
 
-    <section class="shell help" id="ajuda" aria-labelledby="ajuda-titulo">
+    <section class="shell help" id="ajuda" tabindex="-1" aria-labelledby="ajuda-titulo">
       <h2 id="ajuda-titulo">Como funciona o convite?</h2>
       <div class="help-grid">
         <div id="convite-passageiro">
           <h3>Convite de passageiro</h3>
-          <p>Se você recebeu um convite de passageiro, siga as instruções que vieram com ele. Se ainda não recebeu, aguarde sua vez no lançamento gradual.</p>
+          <p>Se você recebeu um convite de passageiro, siga as instruções que vieram com ele. Sem convite, o cadastro não está disponível nesta etapa.</p>
         </div>
         <div id="convite-motorista">
           <h3>Convite de motorista</h3>
-          <p>Se você recebeu um convite de motorista, siga as instruções desse perfil. O convite de passageiro não substitui o de motorista.</p>
+          <p>Se você recebeu um convite de motorista, siga as instruções desse perfil. O convite de passageiro não substitui o de motorista. Sem convite, o cadastro não está disponível nesta etapa.</p>
         </div>
       </div>
     </section>
