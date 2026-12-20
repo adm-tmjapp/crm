@@ -4,7 +4,7 @@ const { createHash } = require("node:crypto");
 const { readFileSync, existsSync } = require("node:fs");
 const { join } = require("node:path");
 
-const root = join(__dirname, "../public/previa-site-2");
+const root = join(__dirname, "../site-public");
 const html = readFileSync(join(root, "index.html"), "utf8");
 const css = readFileSync(join(root, "site.css"), "utf8");
 
@@ -17,28 +17,28 @@ test("keeps the reviewed official logo unmodified and the map decorative", () =>
   const approvedMap = readFileSync(join(root, "mapa.svg"));
   assert.equal(createHash("sha256").update(approvedMap).digest("hex"),
     "9d59bfdbecd90dbf962aca85a20e7df4c2e8e56a60c165316fce6a6fac4bdc62");
-  assert.match(html, /<figure class="map-frame" aria-hidden="true">\s*<img src="mapa\.svg\?v=proposta-10" alt=""/);
+  assert.match(html, /<figure class="map-frame" aria-hidden="true">\s*<img src="\/site-2\/mapa\.svg\?v=proposta-10" alt=""/);
 });
 
-test("keeps this preview local, with reachable navigation for both invite paths", () => {
+test("bounds the live home to reachable navigation and the approved invitation paths", () => {
   const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]);
   assert.equal(ids.length, new Set(ids).size, "anchor targets must be unique");
   for (const [, target] of html.matchAll(/\b(?:href|src)="([^"]+)"/g)) {
     if (target.startsWith("#")) {
       assert.ok(ids.includes(target.slice(1)), target);
     } else {
-      assert.match(target, /^[\w.-]+(?:\?v=[\w-]+)?$/);
-      assert.ok(existsSync(join(root, target.split("?")[0])), target);
+      assert.match(target, /^\/site-2\/[\w.-]+(?:\?v=[\w-]+)?$/);
+      assert.ok(existsSync(join(root, target.slice("/site-2/".length).split("?")[0])), target);
     }
   }
-  assert.match(html, /name="robots" content="noindex, nofollow"/);
+  assert.doesNotMatch(html, /noindex|Prévia do Site/i);
   assert.match(html, /Acesso por convite/);
   assert.match(html, /id="convite-passageiro"/);
   assert.match(html, /id="convite-motorista"/);
   assert.match(html, /TMJ Tecnologia Ltda\./);
   assert.doesNotMatch(html, /<\s*(?:form|iframe)\b|CNPJ|cadastro aberto/i);
   assert.deepEqual([...html.matchAll(/<script\b[^>]*>/g)].map(match => match[0]),
-    ['<script src="menu.js" defer>']);
+    ['<script src="/site-2/menu.js?v=1" defer>']);
   assert.match(html, /href="#ajuda">Já tem convite\?/);
   assert.match(html, /aria-expanded="false" aria-controls="menu-site" hidden/);
   assert.equal((html.match(/Sem convite, o cadastro não está disponível nesta etapa\./g) || []).length, 2);
