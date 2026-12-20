@@ -32,9 +32,13 @@ test("bounds the live home to reachable navigation and the approved invitation p
     }
   }
   assert.doesNotMatch(html, /noindex|Prévia do Site/i);
+  assert.doesNotMatch(html, /Tamo Junto/i);
+  assert.match(html, /site\.css\?v=layout-3/);
+  assert.match(css, /@media \(max-width: 48rem\) \{[\s\S]*?\.map-frame \{[^}]*inline-size: calc\(100% \+ 1\.25rem\); aspect-ratio: 462 \/ 340; \}/);
+
   const brand = html.match(/<a class="brand"[^>]*>([\s\S]*?)<\/a>/);
   assert.ok(brand);
-  assert.match(brand[0], /href="#conteudo" aria-label="Tamo Junto — início"/);
+  assert.match(brand[0], /href="#conteudo" aria-label="TMJ — início"/);
   assert.match(brand[1], /^\s*<img src="\/site-2\/tmj-marca-rosa\.png"[^>]*>\s*$/);
   assert.match(html, /Acesso por convite/);
   assert.match(html, /id="convite-passageiro"/);
