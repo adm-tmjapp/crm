@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "postbuild": "node scripts/install-public-home.cjs",
     "start": "npx serve out -l 3000",
     "lint": "eslint .",
     "deploy": "./deploy.sh"
