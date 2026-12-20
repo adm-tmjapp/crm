@@ -32,6 +32,10 @@ test("bounds the live home to reachable navigation and the approved invitation p
     }
   }
   assert.doesNotMatch(html, /noindex|Prévia do Site/i);
+  const brand = html.match(/<a class="brand"[^>]*>([\s\S]*?)<\/a>/);
+  assert.ok(brand);
+  assert.match(brand[0], /href="#conteudo" aria-label="Tamo Junto — início"/);
+  assert.match(brand[1], /^\s*<img src="\/site-2\/tmj-marca-rosa\.png"[^>]*>\s*$/);
   assert.match(html, /Acesso por convite/);
   assert.match(html, /id="convite-passageiro"/);
   assert.match(html, /id="convite-motorista"/);
