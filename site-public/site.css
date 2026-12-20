@@ -71,7 +71,8 @@ footer a:focus-visible, .skip-link:focus-visible { outline-color: #ff9bc8; }
   .shell { inline-size: calc(100% - 2rem); }
   .hero { grid-template-columns: minmax(0, 1fr); padding-block-start: 2rem; }
   .desktop-break { display: none; }
-  .map-frame { aspect-ratio: 1.53; }
+  .map-frame { justify-self: center; inline-size: calc(100% + 1.25rem); aspect-ratio: 462 / 340; }
+  .map-frame img { object-fit: contain; }
   .paths, .help-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
