@@ -33,7 +33,7 @@ test("bounds the live home to reachable navigation and the approved invitation p
   }
   assert.doesNotMatch(html, /noindex|Prévia do Site/i);
   assert.doesNotMatch(html, /Tamo Junto/i);
-  assert.match(html, /site\.css\?v=layout-4/);
+  assert.match(html, /site\.css\?v=layout-5/);
   assert.match(css, /@media \(max-width: 48rem\) \{[\s\S]*?\.map-frame \{[^}]*inline-size: calc\(100% \+ 1\.25rem\); aspect-ratio: 462 \/ 340; \}/);
 
   const brand = html.match(/<a class="brand"[^>]*>([\s\S]*?)<\/a>/);
@@ -55,6 +55,8 @@ test("bounds the live home to reachable navigation and the approved invitation p
   assert.deepEqual([...html.matchAll(/<script\b[^>]*>/g)].map(match => match[0]),
     ['<script src="/site-2/menu.js?v=1" defer>']);
   assert.match(html, /href="#ajuda">Já tem convite\?/);
+  assert.match(css, /@media \(max-width: 48rem\) \{[\s\S]*?\.help \{[^}]*padding: 1rem; border: 1px solid var\(--line\); border-radius: 1rem; background: var\(--white\);/);
+
   assert.match(html, /aria-expanded="false" aria-controls="menu-site" hidden/);
   assert.equal((html.match(/Sem convite, o cadastro não está disponível nesta etapa\./g) || []).length, 2);
   assert.doesNotMatch(css, /url\s*\(/i);

@@ -78,6 +78,10 @@ footer a:focus-visible, .skip-link:focus-visible { outline-color: #ff9bc8; }
   .map-frame { justify-self: center; inline-size: calc(100% + 1.25rem); aspect-ratio: 462 / 340; }
   .map-frame img { object-fit: contain; }
   .paths, .help-grid { grid-template-columns: minmax(0, 1fr); }
+  .paths { margin-block-end: 1rem; }
+  .help { margin-block-end: 2rem; padding: 1rem; border: 1px solid var(--line); border-radius: 1rem; background: var(--white); }
+  .help h2 { margin-block-end: .65rem; }
+  .help-grid > div + div { border-block-start: 1px solid var(--line); padding-block-start: 1rem; }
 }
 
 @media (max-width: 40rem) {
