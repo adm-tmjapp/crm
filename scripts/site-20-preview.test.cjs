@@ -33,7 +33,7 @@ test("bounds the live home to reachable navigation and the approved invitation p
   }
   assert.doesNotMatch(html, /noindex|Prévia do Site/i);
   assert.doesNotMatch(html, /Tamo Junto/i);
-  assert.match(html, /site\.css\?v=layout-3/);
+  assert.match(html, /site\.css\?v=layout-4/);
   assert.match(css, /@media \(max-width: 48rem\) \{[\s\S]*?\.map-frame \{[^}]*inline-size: calc\(100% \+ 1\.25rem\); aspect-ratio: 462 \/ 340; \}/);
 
   const brand = html.match(/<a class="brand"[^>]*>([\s\S]*?)<\/a>/);
@@ -44,7 +44,14 @@ test("bounds the live home to reachable navigation and the approved invitation p
   assert.match(html, /id="convite-passageiro"/);
   assert.match(html, /id="convite-motorista"/);
   assert.match(html, /TMJ Tecnologia Ltda\./);
-  assert.doesNotMatch(html, /<\s*(?:form|iframe)\b|CNPJ|cadastro aberto/i);
+  const footer = html.match(/<footer>[\s\S]*?<\/footer>/)?.[0] ?? "";
+  assert.match(footer, /CNPJ 62\.333\.140\/0001-39/);
+  assert.match(footer, /Estrada dos Menezes, 850, sala 1310, Mutondo, São Gonçalo\/RJ, CEP 24451-230/);
+  assert.match(footer, /Aplicativos[\s\S]*href="#passageiro"[\s\S]*href="#motorista"/);
+  assert.doesNotMatch(footer, /\bCPF\b|https?:|Termos de Uso|Política de Privacidade/i);
+
+  assert.doesNotMatch(html, /<\s*(?:form|iframe)\b|\bCPF\b|cadastro aberto/i);
+  assert.doesNotMatch(html.replace(footer, ""), /\bCNPJ\b/i);
   assert.deepEqual([...html.matchAll(/<script\b[^>]*>/g)].map(match => match[0]),
     ['<script src="/site-2/menu.js?v=1" defer>']);
   assert.match(html, /href="#ajuda">Já tem convite\?/);

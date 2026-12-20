@@ -65,6 +65,10 @@ h2 { margin-block-end: .35rem; line-height: 1.15; letter-spacing: -.045em; font-
 footer { color: var(--white); background: var(--graphite); }
 .footer-inner { min-block-size: 4rem; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .25rem 1rem; padding-block: .55rem; font-size: .86rem; }
 footer a { display: inline-flex; align-items: center; text-underline-offset: .2em; }
+.footer-company { display: grid; gap: .15rem; max-inline-size: 32rem; padding-block: .45rem; }
+.footer-company address { font-style: normal; }
+.footer-apps { display: flex; align-items: center; flex-wrap: wrap; gap: 0 .7rem; }
+.footer-apps a { text-decoration: underline; }
 footer a:focus-visible, .skip-link:focus-visible { outline-color: #ff9bc8; }
 
 @media (max-width: 48rem) {
