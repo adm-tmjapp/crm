@@ -23,9 +23,20 @@ test("keeps the reviewed official logo unmodified and the map decorative", () =>
 test("bounds the live home to reachable navigation and the approved invitation paths", () => {
   const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]);
   assert.equal(ids.length, new Set(ids).size, "anchor targets must be unique");
+  const footer = html.match(/<footer>[\s\S]*?<\/footer>/)?.[0] ?? "";
+  const expectedContacts = [
+    "mailto:suporte@tmjapp.com.br",
+    "mailto:privacidade@tmjapp.com.br",
+  ];
+  assert.deepEqual([...footer.matchAll(/href="(mailto:[^"]+)"/g)].map(([, link]) => link), expectedContacts);
+  assert.doesNotMatch(html.replace(footer, ""), /mailto:/i);
+  assert.match(footer, /mailto:suporte@tmjapp\.com\.br">Suporte e ajuda com viagem/);
+  assert.match(footer, /mailto:privacidade@tmjapp\.com\.br">Privacidade e solicitação de exclusão/);
   for (const [, target] of html.matchAll(/\b(?:href|src)="([^"]+)"/g)) {
     if (target.startsWith("#")) {
       assert.ok(ids.includes(target.slice(1)), target);
+    } else if (target.startsWith("mailto:")) {
+      assert.ok(expectedContacts.includes(target), target);
     } else {
       assert.match(target, /^\/site-2\/[\w.-]+(?:\?v=[\w-]+)?$/);
       assert.ok(existsSync(join(root, target.slice("/site-2/".length).split("?")[0])), target);
@@ -44,7 +55,6 @@ test("bounds the live home to reachable navigation and the approved invitation p
   assert.match(html, /id="convite-passageiro"/);
   assert.match(html, /id="convite-motorista"/);
   assert.match(html, /TMJ Tecnologia Ltda\./);
-  const footer = html.match(/<footer>[\s\S]*?<\/footer>/)?.[0] ?? "";
   assert.match(footer, /CNPJ 62\.333\.140\/0001-39/);
   assert.match(footer, /Estrada dos Menezes, 850, sala 1310, Mutondo, São Gonçalo\/RJ, CEP 24451-230/);
   assert.match(footer, /Aplicativos[\s\S]*href="#passageiro"[\s\S]*href="#motorista"/);
