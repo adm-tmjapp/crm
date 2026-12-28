@@ -1,0 +1,11 @@
+.legal-home { display: inline-flex; align-items: center; min-block-size: 44px; color: var(--pink); }
+.legal-main { max-inline-size: 50rem; min-block-size: 65vh; padding-block: 2.25rem 3.75rem; }
+.legal-main h1 { font-size: clamp(2rem, 6vw, 3.3rem); overflow-wrap: anywhere; }
+.legal-publication, .legal-status { color: var(--muted); }
+.legal-content { overflow-wrap: anywhere; }
+.legal-content:not(:empty) { margin-block-start: 1.5rem; padding: clamp(1rem, 3vw, 2rem); border: 1px solid var(--line); border-radius: 1rem; background: var(--white); }
+.legal-content :is(p,h2,h3) { white-space: pre-wrap; }
+.legal-content :is(h2,h3) { margin-block: 1rem .55rem; }
+.legal-content p { margin-block: 0 .55rem; }
+.legal-content p:empty { min-block-size: .35rem; }
+.legal-sr-only { position: absolute; inline-size: 1px; block-size: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
